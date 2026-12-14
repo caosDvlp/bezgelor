@@ -208,16 +208,32 @@ defmodule BezgelorData.Paths do
   (NexusForever OtherTargetGroup / Unknown11 - path missions use 11, e.g.
   SWAT 11 -> 1984 -> groups 10654, 10655), followed here. Other types
   (factions, races, ...) give none.
+
+  A type 9 group's values are matched by the client against a value the server sends with each
+  unit, not against its Creature2 id, so they need not be Creature2 ids. Where a source recorded
+  the units such a group stood for (`recorded_group_units/1`), those creatures are its members
+  instead of its values.
   """
   @spec target_group_creatures(non_neg_integer()) :: [non_neg_integer()]
   def target_group_creatures(id), do: id |> group_creatures(0) |> Enum.uniq()
+
+  @doc """
+  The Creature2 ids a type 9 TargetGroup stood for on retail, as a source recorded them, or `nil`
+  when none did (`priv/data/target_group_units_reference.json`: "Xenophobia" 7896 and 8040,
+  group 7090 = the Spineridge Agents and their minions, from Jabbithole's quest pages).
+  """
+  @spec recorded_group_units(non_neg_integer()) :: [non_neg_integer()] | nil
+  def recorded_group_units(group_id), do: Map.get(group_unit_references(), group_id)
 
   defp group_creatures(0, _depth), do: []
   defp group_creatures(_id, depth) when depth > 4, do: []
 
   defp group_creatures(id, depth) do
     case Store.get(:target_groups, id) do
-      {:ok, %{type: type} = group} when type in [1, 9] ->
+      {:ok, %{type: 9} = group} ->
+        recorded_group_units(id) || group_data(group)
+
+      {:ok, %{type: 1} = group} ->
         group_data(group)
 
       {:ok, %{type: type} = group} when type in [10, 11] ->
@@ -521,6 +537,21 @@ defmodule BezgelorData.Paths do
       with {:ok, json} <- File.read(path),
            {:ok, %{"missions" => missions}} <- Jason.decode(json) do
         Map.new(missions, fn {k, v} -> {String.to_integer(k), v["creatures"] || []} end)
+      else
+        _ -> %{}
+      end
+    end)
+  end
+
+  # Units of type 9 groups a source recorded (priv/data/target_group_units_reference.json):
+  # %{group => [creature]}.
+  defp group_unit_references do
+    cached(:group_unit_references, fn ->
+      path = Application.app_dir(:bezgelor_data, "priv/data/target_group_units_reference.json")
+
+      with {:ok, json} <- File.read(path),
+           {:ok, %{"groups" => groups}} <- Jason.decode(json) do
+        Map.new(groups, &{&1["target_group_id"], &1["creature_ids"] || []})
       else
         _ -> %{}
       end

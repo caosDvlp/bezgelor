@@ -3783,6 +3783,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   creatures; its 51 objective uses name those creatures ("Rescue Trapped
   Aurin", 3665 = Frazzle). NF leaves both unexpanded. Where:
   `quest/relations.ex`. Status: designed (found by the day-one run).
+- **A type 9 TargetGroup whose units a source recorded lists those units**, not its values. Basis:
+  the client matches a type 9 group against a value the server sends with each unit (`unit+0x140`),
+  so its values need not be Creature2 ids. Group 7090 of "Xenophobia" (7896 and 8040, QuestObjective
+  14171 and 14538, "Collect Bio-Phage Samples from Spineridge Agents and their minions") holds
+  50243 and 50302-50305, which as Creature2 ids are a Dominion Scientist, a Turbine Engine and three
+  troopers spawned far from the Corrupted Installation; Jabbithole's pages of both quests record the
+  Spineridge Agent, Watcher and Operative and the Ridgepaw Hunter and Sniffer (38079, 38082, 38083,
+  56490, 56489) as the objective's units. Where: `priv/data/target_group_units_reference.json`,
+  `BezgelorData.Paths.target_group_creatures/1`, `Quest.Relations`. Status: reference (the units);
+  the value these units send in the entity-create packet is unchanged (0).
 - **A creature that a type 9 TargetGroup lists sends its own id in the entity-create packet's third
   unknown structure** (type 1, 32-bit value 0, 18-bit value the creature id). Basis: the client
   matches a type 9 group against `unit+0x140` (0x1403b4960), which the unit takes from that

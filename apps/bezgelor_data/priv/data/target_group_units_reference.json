@@ -1,0 +1,17 @@
+{
+ "_comment": "The units a TargetGroup of type 9 stood for on retail, where its values are not the Creature2 ids of those units. The client matches a type 9 group against a value the server sends with each unit (unit+0x140), so the values need not be Creature2 ids; BezgelorData.Paths.target_group_creatures/1 reads them as such unless the group is listed here, and then the listed creatures are the group's members. Each entry names the source that recorded the units (docs/design/designed-values.md, Quests).",
+ "groups": [
+  {
+   "target_group_id": 7090,
+   "creature_ids": [
+    38079,
+    38082,
+    38083,
+    56489,
+    56490
+   ],
+   "provenance": "reference",
+   "basis": "Jabbithole quest pages xenophobia-7896 (snapshot 2017-09-02T10:51:41Z) and xenophobia-8040 (snapshot 2021-07-30T01:42:55Z) record the NPCs of their objective 'Collect Bio-Phage Samples from Spineridge Agents and their minions' (QuestObjective 14171 and 14538, TargetGroup 7090): Spineridge Agent, Spineridge Watcher, Spineridge Operative, Ridgepaw Hunter and Ridgepaw Sniffer of Southern Grimvault. The group's values 50243, 50302-50305 read as Creature2 ids are a Dominion Scientist, a Turbine Engine and three troopers spawned far from the Corrupted Installation."
+  }
+ ]
+}
