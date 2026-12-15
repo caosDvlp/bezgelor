@@ -112,6 +112,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       offered while she lived (reports 463, 525, 652, 1687, 1688). Shown from the recovery on; that she
       arrives then is our reading. `config :bezgelor_world, step_gates_off: [31923]` turns it off.
 
+    * 47368, 47371 and 47374, the Rioting Prisoners of "Sim Core: Marvelous Mimicry" (8833), and 53464 and
+      53465, the Dominion Trackers of "Sim Core: A Remarkable Discovery" (8834): the holograms the last step
+      (index 4, sequential) has the player destroy once the boot sequence has run. They stand in the room
+      the earlier steps are done in, hostile, so they show from the boot sequence until the third kill
+      (GitHub #2261); that they appear then is our reading. `step_gates_off` turns each off.
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -160,7 +166,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The second Greenbough Guardian of Journey to Woodhaven: from its step (11579, index 2) on.
     47_728 => {:from_step, 6805, 2},
     # Spirit Guardian Bohumir of Sylvan Test of Courage: from the stone's use to his kill.
-    33_560 => 13_084
+    33_560 => 13_084,
+    # The holograms of the two Sim Core quests: while their kill (index 4) is the step.
+    47_368 => {:objective_active, 8833, 4},
+    47_371 => {:objective_active, 8833, 4},
+    47_374 => {:objective_active, 8833, 4},
+    53_464 => {:objective_active, 8834, 4},
+    53_465 => {:objective_active, 8834, 4}
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]

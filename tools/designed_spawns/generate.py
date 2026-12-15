@@ -140,6 +140,12 @@ DIRECTION_OBJECTIVES = {
     # (33948) stood beside the quest giver on the surface, 1.37 km from the chamber; QuestDirection 171's first entry,
     # WorldLocation2 26368, is in the chamber (zone 1755), and the player reports filed there stood within 6 m of it.
     12794: 'Follow the Data (6970): the Identity Module in the Identity Core Chamber',
+    # The two Sim Core quests of level 15 (GitHub #2261, report 2725): the last step, after the boot sequence, is to destroy
+    # the holograms "inside Sim Core A-01" / "in Sim Core H-01". They stood round the quest giver on the surface, 90 and
+    # 120 m above the room. QuestDirections 900 and 816 lead into it first (WorldLocation2 38342, zone 2530; 41091, zone
+    # 2529) and to the door on the surface for a player anywhere else. Floor places: `CORRECTED_PLACES`.
+    15863: 'Sim Core: Marvelous Mimicry (8833): the Rioting Prisoners inside Sim Core A-01',
+    16453: 'Sim Core: A Remarkable Discovery (8834): the Dominion Trackers inside Sim Core H-01',
 }
 # Objectives whose map marker is the way in, not the place: the marker is the catch-all entry (WorldZone 0, "anywhere
 # else") of the objective's own QuestDirection, and the direction's first entry, for a player already inside, points at
@@ -160,7 +166,17 @@ WAY_IN_MARKER_OBJECTIVES = {
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
 # 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why). A correction that matches no
 # placed unit, or more than one, stops the run. Captured units are moved in designed_spawn_moves.json instead.
+SIM_CORE_FLOOR = ("stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's "
+                  "height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the "
+                  "floor, and ran through the console platform (GitHub #2261)")
 CORRECTED_PLACES = {
+    # The Sim Core holograms (8833, 8834): three on an arc of 12 to 14 m round the marker, on its entrance side.
+    (22, 47368, 8833): ((-2739.55, -955.07, -1173.18), SIM_CORE_FLOOR),
+    (22, 47371, 8833): ((-2746.55, -954.88, -1171.3), SIM_CORE_FLOOR),
+    (22, 47374, 8833): ((-2752.55, -955.07, -1174.91), SIM_CORE_FLOOR),
+    (51, 53464, 8834, (4409.6, -2127.2)): ((4404.6, -954.22, -2115.08), SIM_CORE_FLOOR),
+    (51, 53465, 8834): ((4397.6, -954.25, -2113.2), SIM_CORE_FLOOR),
+    (51, 53464, 8834, (4391.6, -2137.6)): ((4390.6, -954.22, -2115.08), SIM_CORE_FLOOR),
     # "The Storm's Power" (6576), objective 10373 "Disable the storm emitters" (ActivateTargetGroupChecklist, 13): of the
     # ring of six emitters on the marker WorldLocation2 23696, the one the rule stood at (-3597.7, -3273.4), on the steep
     # side of the ridge 16 m above where the players stand, was never used: every player of the quest since the 1.2.1
@@ -584,7 +600,24 @@ def main():
             return members(data)
         return []
 
+    def after_hand_in(cid):
+        """Is `cid` a unit the client shows only once a quest is handed in (every condition of its visibility
+        prerequisite is QuestState, 6, Equal, 1, to Completed, 3)? It is then no target of that quest's kill step: the
+        Astrovoid Prisoners of 8833 (prerequisite 23666: 8833 or 8834 completed) share the step's TargetGroup with the
+        Rioting Prisoners (47368, 47371, 47374; hostile, no prerequisite), the three it is done with."""
+        p = prerequisites.get(creatures[cid].get('prerequisiteIdVisibility', 0)) if cid in creatures else None
+        conditions = [(p['prerequisiteTypeId%d' % i], p['prerequisiteComparisonId%d' % i], p['value%d' % i])
+                      for i in range(3) if p['prerequisiteTypeId%d' % i]] if p else []
+        return bool(conditions) and all(c == (6, 1, 3) for c in conditions)
+
     def targets(o):
+        """`objective_targets`, less the kill targets shown only after a hand-in, when others are left."""
+        role, ids = objective_targets(o)
+        if role == 'kill':
+            ids = [i for i in ids if not after_hand_in(i)] or ids
+        return role, ids
+
+    def objective_targets(o):
         """(role, creature ids) an objective needs, like the day-one bot's plan."""
         t, data, tg = o['type'], o['data'], o.get('targetGroupIdRewardPane', 0)
         if o['ID'] in NOT_UNIT_DATA:
