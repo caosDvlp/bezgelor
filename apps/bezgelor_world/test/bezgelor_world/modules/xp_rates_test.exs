@@ -10,6 +10,11 @@ defmodule BezgelorWorld.Modules.XpRatesTest do
 
   @moduletag :capture_log
 
+  # A filter that doubles every award, whatever its reason or settings: only core can keep a GM grant out of it.
+  defmodule Doubler do
+    def filter(:xp_award, award, _ctx), do: %{award | amount: award.amount * 2}
+  end
+
   setup do
     # the rows a test writes are rolled back with the sandbox; the registry is told to forget them
     on_exit(fn -> Bezgelor.Hooks.put_table(%{}) end)
@@ -49,5 +54,12 @@ defmodule BezgelorWorld.Modules.XpRatesTest do
 
     :ok = Modules.disable(:xp_rates)
     assert total(info(), 100, 2) == 100
+  end
+
+  test "core never offers a GM grant to the hook, whatever the module does" do
+    Bezgelor.Hooks.put_table(%{xp_award: [{Doubler, :doubler, 1}]})
+
+    assert total(info(), 100, 2) == 200
+    assert total(info(), 100, 1) == 100
   end
 end
