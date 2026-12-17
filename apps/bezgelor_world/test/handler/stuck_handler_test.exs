@@ -148,11 +148,16 @@ defmodule BezgelorWorld.Handler.StuckHandlerTest do
     assert unstuck_casts(ctx.zone, ctx.guid) == []
   end
 
+  # In combat through a creature's threat list, which the zone's tick keeps: a player put into
+  # `players_in_combat` by hand left it at the next tick (every 250 ms), before the handler's check.
   test "action 3 in combat is refused with a System chat line, and no cast starts", ctx do
     guid = ctx.guid
+    {world_id, _} = ctx.zone
+    {:ok, creature} = BezgelorWorld.CreatureManager.spawn_creature(1, @here, world_id)
+    :ok = Instance.creature_enter_combat(ctx.zone, creature, guid)
 
-    :sys.replace_state(zone_pid(ctx.zone), fn s ->
-      %{s | players_in_combat: MapSet.put(s.players_in_combat, guid)}
+    BezgelorWorld.TestHelpers.wait_until(fn ->
+      MapSet.member?(:sys.get_state(zone_pid(ctx.zone)).players_in_combat, guid)
     end)
 
     _ = zone_lines()
