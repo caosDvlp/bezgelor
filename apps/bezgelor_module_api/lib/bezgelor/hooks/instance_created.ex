@@ -52,7 +52,9 @@ defmodule Bezgelor.Hooks.InstanceCreated do
   @doc false
   def sanitize(%__MODULE__{} = p), do: sanitize(p, p)
 
-  defp capacity(%{capacity: c} = p, _before) when is_number(c), do: %{p | capacity: c |> round() |> max(1) |> min(@max_capacity)}
+  defp capacity(%{capacity: c} = p, _before) when is_number(c),
+    do: %{p | capacity: c |> round() |> max(1) |> min(@max_capacity)}
+
   defp capacity(p, before), do: %{p | capacity: before.capacity}
 
   defp scale(%{health: h, damage: d}) when is_number(h) and is_number(d),

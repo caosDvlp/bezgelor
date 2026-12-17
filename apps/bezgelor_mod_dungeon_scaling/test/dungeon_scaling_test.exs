@@ -8,7 +8,11 @@ defmodule BezgelorMod.DungeonScalingTest do
     do: Map.merge(Bezgelor.Module.Settings.defaults(Mod.settings()), Map.new(overrides))
 
   defp created(overrides \\ []),
-    do: struct!(InstanceCreated, [world_id: 100, instance_id: 2, kind: :dungeon, group_size: 1, capacity: 5] ++ overrides)
+    do:
+      struct!(
+        InstanceCreated,
+        [world_id: 100, instance_id: 2, kind: :dungeon, group_size: 1, capacity: 5] ++ overrides
+      )
 
   defp run(payload, s \\ settings()), do: Mod.filter(:instance_created, payload, %{settings: s})
 
@@ -71,10 +75,13 @@ defmodule BezgelorMod.DungeonScalingTest do
 
   describe "creature_spawn_stats" do
     defp stats(instance), do: %SpawnStats{creature_id: 1, level: 20, instance: instance}
-    defp spawned(instance, s \\ settings()), do: Mod.filter(:creature_spawn_stats, stats(instance), %{settings: s})
+
+    defp spawned(instance, s \\ settings()),
+      do: Mod.filter(:creature_spawn_stats, stats(instance), %{settings: s})
 
     test "an instance's scale multiplies the creature's health and damage" do
-      assert %{health_mult: 0.25, damage_mult: 0.4} = spawned(%{world_id: 100, kind: :dungeon, scale: %{health: 0.25, damage: 0.4}})
+      assert %{health_mult: 0.25, damage_mult: 0.4} =
+               spawned(%{world_id: 100, kind: :dungeon, scale: %{health: 0.25, damage: 0.4}})
     end
 
     test "the open world and an instance with no scale are left alone" do

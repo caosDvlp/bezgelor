@@ -24,7 +24,8 @@ defmodule Bezgelor.Hooks.SpawnStats do
 
   @doc "The bounds core enforces on a filter's result."
   @spec sanitize(t()) :: t()
-  def sanitize(%__MODULE__{} = s), do: %{s | health_mult: clamp(s.health_mult), damage_mult: clamp(s.damage_mult)}
+  def sanitize(%__MODULE__{} = s),
+    do: %{s | health_mult: clamp(s.health_mult), damage_mult: clamp(s.damage_mult)}
 
   defp clamp(x) when is_number(x), do: x |> max(@min) |> min(@max) |> Kernel.*(1.0)
   defp clamp(_), do: 1.0

@@ -18,7 +18,13 @@ defmodule BezgelorWorld.Instances.ScalingTest do
   defmodule ForGroup do
     def filter(:instance_created, p, _ctx) do
       send(:scaling_test, {:created, p})
-      %{p | capacity: p.group_size, scale: %{health: 0.25, damage: 0.4}, forces_level_scaling: true}
+
+      %{
+        p
+        | capacity: p.group_size,
+          scale: %{health: 0.25, damage: 0.4},
+          forces_level_scaling: true
+      }
     end
   end
 
@@ -27,7 +33,13 @@ defmodule BezgelorWorld.Instances.ScalingTest do
 
     on_exit(fn ->
       Hooks.put_table(%{})
-      for i <- Instances.list(), do: (Instances.force_reset(i.key); InstanceSupervisor.stop_instance(elem(i.key, 0), elem(i.key, 1)))
+
+      for i <- Instances.list(),
+          do:
+            (
+              Instances.force_reset(i.key)
+              InstanceSupervisor.stop_instance(elem(i.key, 0), elem(i.key, 1))
+            )
     end)
 
     :ok
@@ -91,7 +103,10 @@ defmodule BezgelorWorld.Instances.ScalingTest do
   test "the scale reaches the zone instance's data" do
     filter_on()
     assert {:ok, instance} = Manager.call({:resolve, req(9007, 77_007, 4)})
-    zone = {:via, Registry, {BezgelorWorld.ZoneRegistry, {instance.world_id, instance.instance_id}}}
+
+    zone =
+      {:via, Registry, {BezgelorWorld.ZoneRegistry, {instance.world_id, instance.instance_id}}}
+
     assert %{instance: %{scale: %{health: 0.25}}} = GenServer.call(zone, :info, 60_000)
   end
 

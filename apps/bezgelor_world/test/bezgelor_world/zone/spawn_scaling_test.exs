@@ -39,10 +39,18 @@ defmodule BezgelorWorld.Zone.SpawnScalingTest do
   end
 
   defp filter_on, do: Hooks.put_table(%{creature_spawn_stats: [{Halver, :halver, 10}]})
-  defp scaled(spawn_def),
-    do: Map.put(spawn_def, :instance, %{world_id: @world, kind: :dungeon, scale: %{health: 1.0, damage: 1.0}})
 
-  test "with no module on the hook a creature has the health core computed", %{spawn_def: spawn_def} do
+  defp scaled(spawn_def),
+    do:
+      Map.put(spawn_def, :instance, %{
+        world_id: @world,
+        kind: :dungeon,
+        scale: %{health: 1.0, damage: 1.0}
+      })
+
+  test "with no module on the hook a creature has the health core computed", %{
+    spawn_def: spawn_def
+  } do
     c = spawned(spawn_def)
     level = c.entity.level
     assert c.entity.max_health == CreatureProperties.max_health(@creature, level)
@@ -50,14 +58,18 @@ defmodule BezgelorWorld.Zone.SpawnScalingTest do
     refute Map.get(c, :scaling)
   end
 
-  test "a module's health multiplier changes the creature's maximum and current health", %{spawn_def: spawn_def} do
+  test "a module's health multiplier changes the creature's maximum and current health", %{
+    spawn_def: spawn_def
+  } do
     base = spawned(spawn_def).entity.max_health
     filter_on()
     c = spawned(scaled(spawn_def))
 
     assert c.entity.max_health == round(base * 0.5)
     assert c.entity.health == c.entity.max_health
-    assert_received {:stats, %{creature_id: @creature, health_mult: 1.0, instance: %{kind: :dungeon}}}
+
+    assert_received {:stats,
+                     %{creature_id: @creature, health_mult: 1.0, instance: %{kind: :dungeon}}}
   end
 
   test "a module's damage multiplier scales the damage-dealt properties", %{spawn_def: spawn_def} do
@@ -70,13 +82,17 @@ defmodule BezgelorWorld.Zone.SpawnScalingTest do
     end
   end
 
-  test "a creature outside an instance is offered to the filter with no instance", %{spawn_def: spawn_def} do
+  test "a creature outside an instance is offered to the filter with no instance", %{
+    spawn_def: spawn_def
+  } do
     filter_on()
     spawned(spawn_def)
     assert_received {:stats, %{instance: nil}}
   end
 
-  test "the scale is kept on the creature so a script's own tuning composes with it", %{spawn_def: spawn_def} do
+  test "the scale is kept on the creature so a script's own tuning composes with it", %{
+    spawn_def: spawn_def
+  } do
     filter_on()
     c = spawned(scaled(spawn_def))
     assert %{health: 0.5, damage: 0.4} = c.scaling

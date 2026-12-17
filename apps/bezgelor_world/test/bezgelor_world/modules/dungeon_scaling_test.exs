@@ -47,7 +47,9 @@ defmodule BezgelorWorld.Modules.DungeonScalingTest do
 
   # creature id => maximum health of the instance's creatures
   defp healths(instance) do
-    zone = {:via, Registry, {BezgelorWorld.ZoneRegistry, {instance.world_id, instance.instance_id}}}
+    zone =
+      {:via, Registry, {BezgelorWorld.ZoneRegistry, {instance.world_id, instance.instance_id}}}
+
     state = :sys.get_state(zone, 120_000)
 
     state.zone_creatures.creatures

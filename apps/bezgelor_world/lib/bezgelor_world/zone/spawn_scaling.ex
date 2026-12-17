@@ -25,12 +25,17 @@ defmodule BezgelorWorld.Zone.SpawnScaling do
   def stats(spawn_def, creature_id, level, max_health) do
     if Hooks.any?(:creature_spawn_stats) do
       %SpawnStats{health_mult: health, damage_mult: damage} =
-        Hooks.filter(:creature_spawn_stats, %SpawnStats{creature_id: creature_id, level: level, instance: spawn_def[:instance]}, %{})
+        Hooks.filter(
+          :creature_spawn_stats,
+          %SpawnStats{creature_id: creature_id, level: level, instance: spawn_def[:instance]},
+          %{}
+        )
 
       if health == 1.0 and damage == 1.0 do
         {max_health, nil, nil}
       else
-        {max(round(max_health * health), 1), damage_properties(creature_id, level, damage), %{health: health, damage: damage}}
+        {max(round(max_health * health), 1), damage_properties(creature_id, level, damage),
+         %{health: health, damage: damage}}
       end
     else
       {max_health, nil, nil}

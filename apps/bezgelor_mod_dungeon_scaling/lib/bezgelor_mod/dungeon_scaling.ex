@@ -46,12 +46,29 @@ defmodule BezgelorMod.DungeonScaling do
       kinds: [
         type: :string,
         default: "dungeon,adventure,expedition,raid",
-        doc: "Kinds of instance it applies to, comma separated: dungeon, adventure, expedition, raid"
+        doc:
+          "Kinds of instance it applies to, comma separated: dungeon, adventure, expedition, raid"
       ],
-      worlds: [type: :string, default: "", doc: "World ids it is limited to, comma separated; empty: every world of those kinds"],
-      health_curve: [type: :string, default: "1:0.25,2:0.5,3:0.7,4:0.85,5:1.0", doc: "Health multiplier by group size"],
-      damage_curve: [type: :string, default: "1:0.4,2:0.6,3:0.8,4:0.9,5:1.0", doc: "Damage multiplier by group size"],
-      scale_players_level: [type: :boolean, default: false, doc: "Ask the client to scale players to the instance's level"]
+      worlds: [
+        type: :string,
+        default: "",
+        doc: "World ids it is limited to, comma separated; empty: every world of those kinds"
+      ],
+      health_curve: [
+        type: :string,
+        default: "1:0.25,2:0.5,3:0.7,4:0.85,5:1.0",
+        doc: "Health multiplier by group size"
+      ],
+      damage_curve: [
+        type: :string,
+        default: "1:0.4,2:0.6,3:0.8,4:0.9,5:1.0",
+        doc: "Damage multiplier by group size"
+      ],
+      scale_players_level: [
+        type: :boolean,
+        default: false,
+        doc: "Ask the client to scale players to the instance's level"
+      ]
     ]
   end
 
@@ -66,7 +83,8 @@ defmodule BezgelorMod.DungeonScaling do
       %{
         i
         | capacity: size,
-          scale: if(health == 1.0 and damage == 1.0, do: nil, else: %{health: health, damage: damage}),
+          scale:
+            if(health == 1.0 and damage == 1.0, do: nil, else: %{health: health, damage: damage}),
           forces_level_scaling: i.forces_level_scaling or s.scale_players_level
       }
     else
@@ -74,13 +92,18 @@ defmodule BezgelorMod.DungeonScaling do
     end
   end
 
-  def filter(:creature_spawn_stats, %SpawnStats{instance: %{scale: %{health: h, damage: d}}} = st, _ctx),
-    do: %{st | health_mult: st.health_mult * h, damage_mult: st.damage_mult * d}
+  def filter(
+        :creature_spawn_stats,
+        %SpawnStats{instance: %{scale: %{health: h, damage: d}}} = st,
+        _ctx
+      ),
+      do: %{st | health_mult: st.health_mult * h, damage_mult: st.damage_mult * d}
 
   def filter(:creature_spawn_stats, %SpawnStats{} = st, _ctx), do: st
 
   defp applies?(%InstanceCreated{kind: kind, world_id: world}, s) do
-    kind_listed?(kind, s.kinds) and (words(s.worlds) == [] or Integer.to_string(world) in words(s.worlds))
+    kind_listed?(kind, s.kinds) and
+      (words(s.worlds) == [] or Integer.to_string(world) in words(s.worlds))
   end
 
   defp kind_listed?(kind, kinds), do: Atom.to_string(kind) in words(kinds)
