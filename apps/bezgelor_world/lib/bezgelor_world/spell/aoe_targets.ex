@@ -142,6 +142,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #   * The Flank Tanks' (7664, 8054): Tank Wave 40918 and 47598 group 6860 (Desolate Leachers and Deadly Desolate Peeps),
   #     Ring of Fire 41118 and Propane Blast 57794 group 11065 (those, Creeping Crawlers and the Monolith Mauler), Tank
   #     Stomp 42050 group 6861 (the Peeps and the Crawlers).
+  #   * Snow Ball Barrage 84032 (Snow Man's Land, a housing plug): group 14299, the plug's Lopp Vandals (73132), who are
+  #     neutral to a player, and the players' factions.
   # Only the spells listed are read this way; the rest keep their mechanic's disposition.
   @aoe_groups %{
     31_757 => 2329,
@@ -156,6 +158,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     80_273 => 1116,
     83_443 => 14_231,
     83_380 => 1116,
+    84_032 => 14_299,
     32_900 => 3138,
     40_918 => 6860,
     47_598 => 6860,
@@ -462,6 +465,13 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       _ -> mechanic_disposition(spell4)
     end
   end
+
+  @doc "Is `unit` in the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_groups`)? No for a spell without one."
+  @spec in_group?(non_neg_integer() | nil, map()) :: boolean()
+  def in_group?(spell4_id, unit) when is_map_key(@aoe_groups, spell4_id),
+    do: for?(disposition(%{id: spell4_id}), unit, nil, nil)
+
+  def in_group?(_spell4_id, _unit), do: false
 
   @doc "The Faction2 ids of the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_groups`); `[]` for any other."
   @spec aoe_factions(non_neg_integer()) :: [non_neg_integer()]
