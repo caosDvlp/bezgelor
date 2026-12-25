@@ -103,8 +103,10 @@ defmodule BezgelorWorld.Script.Actions do
       creature cast it at `who`; `{:apply_aura, who, spell4_id, caster, opts}` with
       `parent:` a spell the caster is casting (the cast is sent as that spell's proxy,
       its root and parent), `origin:` a unit the cast comes from (a Tether it lands
-      is anchored on that unit, `BezgelorWorld.Spell.Tether`) and `subdue_at:` the point
+      is anchored on that unit, `BezgelorWorld.Spell.Tether`), `subdue_at:` the point
       where a Subdue it lands drops the player's weapon (`BezgelorWorld.Zone.SubdueHooks`)
+      and `keep_cast: true` (a cast the caster has under way that lasts longer goes on, and it
+      keeps its facing until that one ends)
     * `{:move_to, who, {x, y, z}}`, `{:move_to, who, position, speed}` - walk
       or run there (ServerEntityCommand path)
     * `{:face, who, {x, y, z}}` - turn where it stands to look at the point (yaw and pitch);
@@ -344,9 +346,13 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:visual, who, spell4_id}` - players cast the spell on themselves for its visuals alone
       (no effect of it runs: a staged scene's dissolve); `{:visual, who, spell4_id, as_target: true}`
       also lists each player as the cast's target, with no effect, so the spell's target visuals (a
-      buff's glow and sound) play on them
+      buff's glow and sound) play on them; `as_target: ms` has it last that long on them, its icon counting down
+      (a delayed signal of a server script: Living Grounds, `BezgelorWorld.Scripts.TerrainTremors`)
     * `{:player_cast, who, spell4_id, target}` - players cast the spell at the unit `target` names,
       as if they had pressed it (a channel's beam and pulses: the Bone Pit's Spirit Zapper)
+      `{:player_cast, who, spell4_id, target, pressed: true}` also starts the spell's global cooldown and has the
+      caster-state and prerequisite checks of a pressed ability; a spell of globalCooldownEnum 0 or 2 waits for a
+      cooldown that runs. The range is not checked as the cast starts: the script does that
     * `{:pvp, :stat, who, stat, amount}` - add to a scoreboard stat (`:objectives`,
       or a stat of `PublicEventData`)
     * `{:pvp, :objective, who, kind, team, score}` - an objective event for the
