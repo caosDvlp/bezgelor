@@ -122,6 +122,8 @@ defmodule BezgelorWorld.Housing.Plugs do
       (`BezgelorWorld.Scripts.Housing.RefugeeCamp`).
     * **The Dueling Arena** (356): its two gates and the unseen units before and behind them
       (`BezgelorWorld.Scripts.Housing.DuelingArena`).
+    * **The expeditions** (503 and the others of `BezgelorWorld.Housing.Expeditions`): the portal into the
+      plot's small dungeon.
 
   ## Rooms under a plot
 
@@ -1273,6 +1275,8 @@ defmodule BezgelorWorld.Housing.Plugs do
   @prop_units @prop_units
               |> Map.merge(@biome_portal_units)
               |> Map.merge(@festival_units)
+              # (the ways into the plots' expeditions)
+              |> Map.merge(BezgelorWorld.Housing.Expeditions.plug_units())
               |> Map.merge(@room_units, fn _world, units, room -> room ++ units end)
 
   @ring_radius 6.0

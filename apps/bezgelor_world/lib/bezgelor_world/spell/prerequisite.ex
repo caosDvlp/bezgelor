@@ -459,8 +459,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 22151 (any unit but 42682, the Repairbot): the Defense rows 133445 and 133446 of the Repairbot's Shield Boost
   #     (55919), for the allies round the bot and not the bot. Unchecked, the rows landed on no one (#2911). Else only
   #     the shield rows of 35658, 55872, 55873, 55876 to 55881 and 77251 name it, which nothing casts yet.
+  #   * 19282, 19283, 19284 (47156, 47278, 47279), 24249, 24250, 24251 (54258, 54259, 54260) and 30332 (38851), the
+  #     Holoturrets of the Abandoned Eldan Test Lab, large, standard and micro, and its Augmented Gronyx: the damage rows
+  #     of the lab's three powers (45831, 45857, 45872), one share of the target's health for each. Unchecked, every
+  #     turret took them all and went at the first hit of any power. No other spell's rows name them.
   @type_is_creature 38
-  # (22204 and 38919: on Blitz's damage and Taunt rows)
+  # (22204 and 38919: on Blitz's damage and Taunt rows; 20015 and 20630: the slow that Mayday's Freeze Ray and Freeze
+  # Chamber keep for the Artaxian Terror, and the shot of its Mega Freeze Ray)
   @checked_is_creature [
     36_882,
     26_653,
@@ -478,7 +483,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     20_339,
     20_340,
     33_930,
-    22_151
+    22_151,
+    19_282,
+    19_283,
+    19_284,
+    24_249,
+    24_250,
+    24_251,
+    30_332,
+    20_015,
+    20_630
   ]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
