@@ -93,7 +93,7 @@ defmodule BezgelorWorld.Housing.PlotReturn do
   def location(session) do
     with %{} <- Expeditions.for_world(session[:world_id]),
          %{} = plot <- session[:plot_return] || stored(session[:character_id]),
-         %{} = residence <- open_residence(plot, session[:character_id]) do
+         %{} = residence <- open_residence(plot, %{id: session[:character_id], account_id: session[:account_id]}) do
       residence
       |> Housing.entrance()
       |> Map.merge(%{position: plot.position, rotation: plot.rotation})
@@ -110,7 +110,7 @@ defmodule BezgelorWorld.Housing.PlotReturn do
   def login(character, spawn) do
     with %{} <- Expeditions.for_world(spawn.world_id),
          %{} = plot <- stored(character.id),
-         %{} = residence <- open_residence(plot, character.id),
+         %{} = residence <- open_residence(plot, character),
          base = residence |> Housing.entrance() |> Map.delete(:instance),
          at = Map.merge(base, %{position: plot.position, rotation: plot.rotation}),
          {:ok, landed} <- Housing.log_into(character, residence, Map.merge(spawn, at)) do
@@ -121,9 +121,9 @@ defmodule BezgelorWorld.Housing.PlotReturn do
     end
   end
 
-  defp open_residence(%{residence_id: id}, character_id) do
+  defp open_residence(%{residence_id: id}, character) do
     with %{} = residence <- safe(fn -> Db.get(id) end),
-         true <- Housing.may_visit?(residence, character_id) or Housing.gm?(character_id) do
+         true <- Housing.may_visit?(residence, character) or Housing.gm?(character.id) do
       residence
     else
       _ -> nil
