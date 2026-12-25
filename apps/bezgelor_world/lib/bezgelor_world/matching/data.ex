@@ -68,8 +68,7 @@ defmodule BezgelorWorld.Matching.Data do
 
   @doc """
   Can the server run a team in this map? Instance data with a start position;
-  a PvP map also needs the `pvp` block and a start per team (unrated
-  battlegrounds only).
+  a PvP map also needs the `pvp` block and a start per team (`Rules.pvp_built?/1`).
   """
   @spec available?(map_info()) :: boolean()
   def available?(%{match_type: mt, world_id: world_id}) do
@@ -82,7 +81,7 @@ defmodule BezgelorWorld.Matching.Data do
 
     if Rules.pvp?(mt),
       # A battleground: its instance data has a start for each team and a PvP
-      # block the map script reads; rated play, arenas and warplots are not built.
+      # block the map script reads; rated play is not built.
       do: Rules.pvp_built?(mt) and Instances.kind(instance) == :pvp and is_map(instance["pvp"]) and Instances.team_start(instance, 0) != nil,
       else: Instances.start(instance) != nil
   end
