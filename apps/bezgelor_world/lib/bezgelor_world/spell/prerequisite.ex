@@ -464,7 +464,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #     other row names them.
   #   * 22151 (any unit but 42682, the Repairbot): the Defense rows 133445 and 133446 of the Repairbot's Shield Boost
   #     (55919), for the allies round the bot and not the bot. Unchecked, the rows landed on no one (#2911). Else only
-  #     the shield rows of 35658, 55872, 55873, 55876 to 55881 and 77251 name it, which nothing casts yet.
+  #     the shield rows of its channel (35658, 55872, 55873, 55876 to 55881) and of 77251 name it.
   #   * 19282, 19283, 19284 (47156, 47278, 47279), 24249, 24250, 24251 (54258, 54259, 54260) and 30332 (38851), the
   #     Holoturrets of the Abandoned Eldan Test Lab, large, standard and micro, and its Augmented Gronyx: the damage rows
   #     of the lab's three powers (45831, 45857, 45872), one share of the target's health for each. Unchecked, every
