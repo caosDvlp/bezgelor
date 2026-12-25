@@ -631,6 +631,22 @@ Within each area the most gameplay-relevant entries come first.
   `spell/caster.ex` `start_cooldown/5`, `spell/vital.ex` `scale_costs/2`,
   `spell/damage_calculator.ex` `heal/4`. Status: designed (values from the
   tables, scope ours).
+- **Healing converted to shield** (UnitProperty2 111 HealToShieldConversion,
+  default 0). The share of a health heal its player target takes as shield;
+  what the shield has no room for stays health (Reserve Power's tooltip, text
+  530923). Our choices: it reads Heal effects only (as 163 does, so not a
+  Transference's drain or a share of maximum health), after every healing
+  modifier; the share is rounded and kept within 0 to 1; the overheal rule
+  holds for every row of the property, though only Reserve Power's text states
+  it; the shield's part has a combat log of its own, as a HealShields effect
+  has, and its threat is that of the same amount of health. Four spells of the
+  client add to the property: Reserve Power's 59165 (0.2), and for a few
+  seconds, on any class, 79975 of the gadget 74102 (0.05), 79994 of the healer
+  set Symbiosis (0.03) and 82545 of the Medic set Great Aegis (1.0: the whole
+  heal, as far as the shield has room). The procs of the two sets (triggers 147
+  and 10) are not open (`spell/procs.ex`). Where:
+  `spell/support_effects.ex` `heal_to_shield/3`. Status: derived (value and
+  overheal rule), designed (the rest).
 - **Spell search margin: 20 units** beyond a telegraph's radius when
   collecting candidate targets. Where: `spell/caster.ex` `@search_margin`.
   Status: designed, to tune.
@@ -1956,6 +1972,16 @@ Within each area the most gameplay-relevant entries come first.
   retail did with the column. Where: `spell/caster.ex` `proxy_limit/1`; tests
   `test/spell/whiplash_targets_test.exs`. Status: derived (tooltips), the caster-only split
   designed.
+- **A Proxy row's `dataBits09` is the number of stacks its spell lands with** (2026-12-25, GitHub #2911). Steadfast's
+  tooltip (text 451998) gives its stacks of Evasion as a number of its own: at each tier one row casts Evasion 87860
+  with 3 (229951 to 229959), and the Furor rune set's row with 1 (its text 708866: "an additional ... stack"). The
+  spell is cast once and its auras take the count, added to the stacks already there and kept to the stack group's
+  cap (2444: 14); a spell that does not stack has one. 0 and 1 are one stack. Of the 15 rows above 1, two more spells
+  put on a stacking aura, within their caps: the Shredder's stacking debuff 84321 (5 of 20) and Supernova's Astral
+  Shield counter 85643 (25 of 30, two rows). One deflect still takes all of Evasion (text 766313; row 229931 of 87861 has 12 in dataBits03 and dataBits04). A periodic Proxy's ticks do not
+  read the column: the one such row (52893) has 1. Basis: the tooltip and the rows; the client does not show what
+  retail did with the column. Where: `spell/caster.ex` `proxied_spell/1` and `of_cast/3`, `spell/auras.ex`
+  `add_application/5`; tests `test/spell/proxy_stack_count_test.exs`. Status: derived.
 - **A cast placed at a point with no telegraph takes its telegraph targets by its AoE target
   constraints** (Spell4 spell4AoeTargetConstraintsId: Tether Mine's tether 38861, 1 unit in 0-5
   m; Eldan EMP's 34169, 3 units in 0-5 m): the units within the row's range of the point and
@@ -2549,12 +2575,20 @@ Within each area the most gameplay-relevant entries come first.
 - **The Figment AMP's Figment attacks with "Esper - Figment - Auto Attack - Tier 1" (41906) every
   1000 ms:** the AMP's tooltip (text 364188) says the Figment deals that spell's damage row (94422)
   "per second". Before, it swung its model's attack (Shadow Peep's 4495 and 4496) every 2.5 s. The
-  minimum attack interval below stays for every other pet and creature; the Figment's attack
+  minimum attack interval below stays for creatures and for pets not listed there; the Figment's attack
   animation reaches its hit at 334 ms, well inside the second. Its SummonPet row (93950) lasts 12 s
   where the tooltip says 10 s (the duration of 93951), so a Figment with a target all its life
   attacks up to 12 times, not 10; that lifetime is the client's row and is kept. Where:
   `zone/pets.ex` `pet_attack/1`, `@attack_intervals`. Status: designed (link), interval derived
   from the tooltip; not checked in a client.
+- **The Engineer's bots attack as often as their tooltips say** (#2911): the Artillerybot (34521) and the
+  Diminisherbot (34429) every 2 s, the Bruiserbot (35503, one cast is its two hits) every 2 s, the
+  Repairbot (49983) every 3 s, and with it the shield it restores. Before, the creatures' minimum
+  attack interval held all four at 2.5 s. Basis: texts 390382, 390920, 392827 and 390229 and one per
+  tier; the Bruiserbot's names dataBits03 of its SummonPet row (97895: 2000). That column is not read
+  for the others: it is 1500 for the Artillerybot and the Diminisherbot, whose attack has a 0.5 s cast,
+  and 3000 for the Repairbot, whose attack has the same cast. Where: `zone/pets.ex`
+  `@attack_intervals`. Status: derived; not checked in a client.
 - **A pet casts with its owner's power:** its unit for its own casts takes the owner's unit
   properties over its own (`Zone.Pets.with_owner_power/2`), so a pet's hit is what the summoning
   ability's tooltip prints, which the client computes with the player as the caster. Basis: the
@@ -3106,6 +3140,12 @@ Within each area the most gameplay-relevant entries come first.
   `spell/prerequisite.ex`, `spell/forced_action.ex` `group_crits/2`,
   `spell/caster.ex`, `spell/damage_calculator.ex` `heal/4`. Status: derived,
   designed.
+- **A target of shared damage takes no more than its row's cap** (2026-12-25, issue 2911). The units a DistributedDamage
+  row hits share its damage evenly, each up to dataBits03, a share of the total: Tier 8 Rive (row 230673, 0.7; text
+  767235) and row 221158 (0.2; text 569619). So a lone foe takes 70% of a Tier 8 Rive, and two or
+  more an even share each. Every row of the type is read so. Ours: the even split, what the cap leaves over goes to nobody, and values of 1.0 and more (25.0 to 100.0 on
+  some creature spells) cap nothing. Where: `Spell.Caster` `distributed_share/2`. Status: derived (the cap), designed
+  (the split and the rest), not checked in a client.
 - **Crowd control in the combat log (CombatLogCCState) carries two values of
   ours.** An entry for a state that goes is sent with removed set and
   CCStateApplyRulesResult 10: the client's enum ends at 9
@@ -3601,7 +3641,8 @@ Within each area the most gameplay-relevant entries come first.
   `fights?/1`. Status: designed, to tune.
 - **Minimum attack interval: 2500 ms**, alternating attacks #1 and #2 (the
   "#2" is found by description). Basis: at the auto-attack's 1.5 s global
-  cooldown, swings went missing in the client (2026-10-10 test). Where:
+  cooldown, swings went missing in the client (2026-10-10 test). A pet listed
+  in `Zone.Pets` `@attack_intervals` keeps its tooltip's time instead. Where:
   `@min_attack_interval`. Status: designed.
 - **Fallbacks when a creature has no auto-attack spell data:** reach 5.0
   units, interval 2000 ms, run speed 7.0. Where: `@default_attack_interval`,
@@ -6427,6 +6468,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `zone/instance.ex` (`damage_vehicle/4`, `vehicle_hold/2`), `spell/prerequisite.ex` (`@checked_is_creature`),
   `tools/designed_spawns/generate.py` (`POINTS_OF_DIRECTION`, `POINTED_DOWN`).
   Status: designed where marked ours; checked in the client on 2026-12-24, both sides.
+- **Units on the places of their step's QuestDirection** (2026-12-25, GitHub #3491, report 3874). Five activation steps
+  had all their units on one ring, round the step's wide marker or the direction's first place, while the QuestDirection lists a
+  place for each: Gizmo's parts (All Broke Up 9958, objective 19003), the Soul Sprouts (5118, 7341), the Illium Tour
+  Holoprojectors (9368, 17863) and the Drop Spots (7663 and 8053, 14025 and 14570; five places for three flares). Each unit now
+  stands on its own place. Basis: reference: Jabbithole's users saw these units on those places (https://datacube.nexus, its
+  creature ids 31178, 31183, 31189, 158, 2817, 12725), and only there but for two sightings a few metres off. The archive has one
+  name for the five Soul Sprouts; each stands at the marker of the ward step its activation prerequisite names (derived:
+  `docs/design/quest-5118-flora-ward.md`). The Defiled Consoles (8356, 15195) were seen on their direction's places too, but in
+  the Techno-Core (world 1982), which the server does not have: they stay at its door. The heights are the client's: Gizmo's
+  parts keep theirs above the ground (`KEEP_HEIGHT`), and the Holoprojector of WorldLocation2 44243, 1.4 m over the floor, is
+  lowered onto it by the client itself. The baseline of `tools/placement_check` has that Holoprojector and two of the parts as
+  floating. Where: `tools/designed_spawns/generate.py` (`UNITS_OF_DIRECTION`). Status: reference.
 - **Psi-pository drones (9062, 9121).** "Rocket Surgery" (Dominion 9062, Exile 9121; Blighthaven, GitHub #1256). Evidence: the
   client's rows tagged Q9062 and Q9121, and one recording of the whole Exile quest
   (https://www.youtube.com/watch?v=QpPGjBrFrPQ&t=254, August 2015). No recording of the Dominion's quest is known: its side has the same
@@ -9168,6 +9221,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   four steps (WorldLocation2 24474), as `TEXT_TARGETS` in `tools/designed_spawns/generate.py`. Basis: the client's marker
   and the unit's description (derived). It is shown to everyone, not only to players on the quest as its description says,
   and a cast still needs no target. Status: designed.
+- **The Grapply Hook of All Broke Up** (9958; 2026-12-25, GitHub #3491). Spell4 79640 "ARA - Q9958 - Grapply Hook - T-Spell" is the
+  quest ability of the third step (QuestObjective 19003, text 678981). Its ForcedMove brings the part, which
+  is no foe, to the caster (`Spell.SupportEffects`, `fetched?/3`). The step counts the part 866 ms after the cast: the row's
+  266 ms and 500 ms, and the tenth of a second a recording has between the landing and the step (_4jrOVcqjXU, 2:12.9 and 2:13.0).
+  The part then leaves the player's view and is back on its rock for everybody else (designed: the recording does not show
+  another player's view). A part stays out of their view, and counts no more, for its respawn time, 30 minutes, well over the
+  time the step takes (designed; the recording has a minute from the first part to the fifth). Kaffee calls the player from 15 m (the recording: between 18 m and about 12 m), and Gizmo appears with
+  the effect of his Creature2ActionSet 1641 as the gate opens (`VisibilityGates.appearing/1`). Where:
+  `BezgelorWorld.Scripts.AllBrokeUp`. Basis: reference (the recording, the client's tables). Status: reference, but for
+  the part's way back, Kaffee's 15 m and the parts' respawn time (designed).
 - **Overnight Delivery's signal flare** (2026-12-19, GitHub #923, report 2805). "Set off a signal flare to guide
   Captain Deena's client at the landing site" (Quest2 6431, QuestObjective 9882: type 11, no `data`, no TargetGroup) names
   a flare no table grants: Spell4 33669 "Signal Flare - Farside - T2E1.1 - Q6431" (a Fluff and a RavelSignal for
@@ -19732,6 +19795,29 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   the same faction. NexusForever skips both. Where: `Quest.Info.reward_reputations/1`.
   Status: designed (the default formula is by analogy with XP; the columns
   exist in the table).
+- **A quest gives the reputations of the player's own side** (2026-12-25): 385 quests have an amount for a local
+  faction of each side (5588: The Whitevale Frontier 905 and The Whitevale Offensive 919). The player gets
+  the ones under its own root (The Exiles 903, The Dominion 914) and the unaligned ones; before, it got both
+  sides'. Basis: recorded hand-ins of 5588 by a Dominion player (2016: Lopp and The Whitevale Offensive) and of 7419
+  by an Exile (2015: Protostar and The Malgrave Outriders). Seven quests that both sides may take give reputation
+  with an Exile faction alone (1808, 2388, 4004, 4018, 4075, 4548, 8457): a Dominion player still gets it, which is our
+  choice.
+  Where: `Progress.Reputation.own_side/2`, `Quest.QuestLog`. Status: reference for the rule, designed for the seven.
+- **A quest's reputation also reaches the player's main faction** (2026-12-25): The Exiles (903) or The Dominion
+  (914) gets 8 % of the sum of the quest's reputations with factions under it, cut to a whole number, in one amount
+  with what the quest gives it itself (that part earns no share); it comes after the first local one. Basis: nine
+  recorded hand-ins of 2015 and 2016, local amount to main faction: Dominion 6575 376 to 30, 6576 188 to 15,
+  5588 399 to 31, 5727 532 to 574 (532 of its own and 42); Exile 7728 362 to 28, 6385 90 to 7, 7419 147 to 11,
+  8910 362 and 362 to 57, 8914 543 and 543 to 86. Lopp and Protostar (Unaligned) gave no share. The 8 % is
+  measured: no source for it was found in Faction2, Faction2Relationship, Quest2Difficulty, the Quest2 reward columns or
+  the floats of GameFormula. A tenth, 8027 on 31 October 2018, shows `+35 The Dominion Rep!` for 90 local: the client
+  joins amounts of one faction that wait for their line and marks that with the `!`; 7 are this quest's and 28 are
+  Relay Race's (6268, 362 local), handed in just before. No share for kills (one recording: +50 with the Malgrave
+  Research Expedition, 2014, and no line of the main faction).
+  Our choice, without a recording: none for spells and `/c reputation` either; the share counts the quest's full amounts
+  when the local faction is at 32,000, and the main faction stops at 32,000 too; hand-ins from before give
+  nothing afterwards. Where: `Progress.Reputation.with_main_share/2`, `Quest.QuestLog`. Status: reference for the rule
+  and the 8 % (measured), designed for the cases named.
 - **Kill reputation** (2026-12-22, GitHub #2460; owner decision): a kill pays the reputation of the zone
   it happens in and no other. The creature gives `+5` with a window faction F (tracked, not a header, under
   a window tab) when F belongs to the place of the kill, a Faction2Relationship row says the creature's

@@ -278,6 +278,7 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_heal 0x0A
   @effect_unit_property_modifier 0x0B
   @effect_modify_interrupt_armor 0x34
+  @effect_heal_shields 0x76
   @effect_transference 0x05
   # Damage, DistanceDependentDamage and Transference: what a damage immunity (SpellEffectImmunity
   # dataBits00 8, "Immune to Damage") is shown for.
@@ -3042,7 +3043,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # The cast an aura belongs to, and whether the client keeps the cast while the aura lasts (`periodic_tick/3`).
   defp of_cast(aura, cast, cast_id) do
     aura
-    |> Map.merge(%{cast_id: cast_id, single_cast: Map.get(cast, :kind, :single) == :single})
+    |> Map.merge(%{
+      cast_id: cast_id,
+      single_cast: Map.get(cast, :kind, :single) == :single,
+      stacks: Map.get(cast, :aura_stacks, 1)
+    })
     |> CarriedBuffs.mark(cast)
   end
 
@@ -4710,6 +4715,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # The most its lasting effects may last, in ms (nil: their durationTime): a buff put
       # back with the time it had left (BezgelorWorld.Zone.RentalMountHooks).
       aura_duration_ms: Map.get(request, :aura_duration_ms),
+      # The stacks its lasting effects land with, when the Proxy row that cast it says (`proxied_spell/1`).
+      aura_stacks: Map.get(request, :aura_stacks, 1),
       # A buff that came with the player through a change of world: the rows it has left (`Spell.CarriedBuffs`).
       carried_rows: Map.get(request, :carried_rows),
       carried_stacks: Map.get(request, :carried_stacks, 1),
@@ -6632,11 +6639,11 @@ defmodule BezgelorWorld.Spell.Caster do
         timing = timing |> closing_row_timing(closing_ms) |> go_timing(effect, params)
 
         # DistributedDamage (Warrior Rive, Stalker Maelstrom; no handler before, so they did no
-        # damage): the units the row hits share its damage evenly. Designed split.
+        # damage): the units the row hits share its damage evenly (designed split), each up to the row's cap.
         calc_opts =
           if type == @effect_distributed_damage do
             hit = Enum.count(targets, &(Bitwise.band(&1.flags, flags) != 0))
-            Keyword.put(calc_opts, :share, 1 / max(hit, 1))
+            Keyword.put(calc_opts, :share, distributed_share(effect, hit))
           else
             calc_opts
           end
@@ -6721,7 +6728,9 @@ defmodule BezgelorWorld.Spell.Caster do
                 params
               )
 
-            if type == @effect_heal, do: track_healing(result, acc, t.unit.guid), else: result
+            if type in [@effect_heal, @effect_heal_shields],
+              do: track_healing(result, acc, t.unit.guid),
+              else: result
           else
             acc
           end
@@ -6869,6 +6878,15 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp transference_delay(_effect, _spell4, _caster), do: nil
+
+  # The share of a DistributedDamage row's damage each of the `hit` units takes: an even one, but no more than
+  # dataBits03 (a float; 0.7 for Tier 8 Rive, as text 767235 says). What the cap leaves over is dealt to
+  # nobody. 1.0 and more caps nothing, nor does a row without one.
+  defp distributed_share(effect, hit) do
+    even = 1 / max(hit, 1)
+    cap = SupportEffects.bits_to_float(Map.get(effect, :dataBits03))
+    if cap > 0, do: min(even, cap), else: even
+  end
 
   # Shield Surge gives the capacity proxy an earlier row delay. Resolve the heal
   # at its own delay, with the target's shield state at impact rather than at Go.
@@ -8149,9 +8167,17 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp proxied_spell(effect) do
-    case Map.get(effect, :dataBits08, 0) do
-      1 -> %{spell4_base_id: Map.get(effect, :dataBits00, 0), tier: 1}
-      _ -> %{spell4_id: MentalBoon.proxied_spell4_id(effect) || Map.get(effect, :dataBits00, 0)}
+    spell =
+      case Map.get(effect, :dataBits08, 0) do
+        1 -> %{spell4_base_id: Map.get(effect, :dataBits00, 0), tier: 1}
+        _ -> %{spell4_id: MentalBoon.proxied_spell4_id(effect) || Map.get(effect, :dataBits00, 0)}
+      end
+
+    # dataBits09: the stacks the spell lands with (`of_cast/3`). Steadfast's row 229951 casts Evasion 87860 with 3, as
+    # its tooltip says ("Grants ... stacks", text 451998). Derived (docs/design/designed-values.md).
+    case Map.get(effect, :dataBits09, 0) do
+      n when is_integer(n) and n > 1 -> Map.put(spell, :aura_stacks, n)
+      _ -> spell
     end
   end
 
@@ -9112,29 +9138,31 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # Project only heals that land now, including the extra heal. Timed actions
-  # are wrapped by on_impact/6 and use the zone's health when they arrive.
-  defp track_healing({targets, actions, proxies} = result, {_, before, _}, guid) do
-    healed =
-      for {:heal, ^guid, amount} <- Enum.drop(actions, length(before)), reduce: 0 do
-        total -> total + amount
+  # Project only heals that land now, including the extra heal, on health and on the shield. Timed actions
+  # are wrapped by on_impact/6 and use the zone's health and shield when they arrive.
+  defp track_healing({targets, actions, proxies}, {_, before, _}, guid) do
+    targets =
+      for action <- Enum.drop(actions, length(before)), reduce: targets do
+        targets ->
+          case action do
+            {:heal, ^guid, amount} -> project_heal(targets, guid, :health_after, :health, amount)
+            {:heal_shield, ^guid, amount} -> project_heal(targets, guid, :shield_after, :shield, amount)
+            _ -> targets
+          end
       end
 
-    if healed > 0 do
-      targets =
-        Enum.map(targets, fn
-          %{unit: %{guid: ^guid} = unit} = target ->
-            health = Map.get(unit, :health_after, unit.health)
-            %{target | unit: Map.put(unit, :health_after, health + healed)}
+    {targets, actions, proxies}
+  end
 
-          target ->
-            target
-        end)
+  defp project_heal(targets, guid, after_key, key, amount) do
+    Enum.map(targets, fn
+      %{unit: %{guid: ^guid} = unit} = target ->
+        value = Map.get(unit, after_key) || Map.get(unit, key) || 0
+        %{target | unit: Map.put(unit, after_key, value + amount)}
 
-      {targets, actions, proxies}
-    else
-      result
-    end
+      target ->
+        target
+    end)
   end
 
   # NexusForever SendSpellGo: targets with effects; targets whose every effect

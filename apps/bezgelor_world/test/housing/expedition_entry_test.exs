@@ -228,7 +228,7 @@ defmodule BezgelorWorld.Housing.ExpeditionEntryTest do
         privacy_level: 3
       })
 
-    refute Housing.may_visit?(private, visitor.character.id)
+    refute Housing.may_visit?(private, visitor.character)
     PlotPlayer.exit(visitor)
     assert PlotPlayer.zone(visitor) == {@open, 1}
   end
