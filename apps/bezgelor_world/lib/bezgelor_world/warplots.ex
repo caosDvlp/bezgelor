@@ -274,15 +274,41 @@ defmodule BezgelorWorld.Warplots do
   # -- battles ----------------------------------------------------------------------------
 
   @doc """
+  Can a battle be queued for? `:open`, `:closed` (the operator's setting, `Rules.battles_open?/0`) or `{:missing, files}`:
+  without the extracted tables no plug can be put up, and the battle would never end, so none is made whatever the
+  setting (`Matching.Data.available?/1`). The warplots themselves are open either way, and a GM can start a battle while
+  the queue is closed (`/c warplot battle`).
+  """
+  @spec battles() :: :open | :closed | {:missing, [String.t()]}
+  def battles do
+    case Data.missing() do
+      [] -> if Rules.battles_open?(), do: :open, else: :closed
+      files -> {:missing, files}
+    end
+  end
+
+  @doc """
   Whom a queue request for a warplot battle is for: `{:ok, guild id}` of the sender's warparty, `{:ok, nil}` for a
   mercenary (the client's checkbox) and for every other match type, or `{:error, result}` (`Matching.Result`).
 
   Queueing the warparty asks for the rank permission the client's button asks for, for a group of its members only, and
   for ten of them online (`Rules.queue_members/0`; not asked of a GM). Every member who queues for it plays on its side.
+  While the battles are not open (`battles/0`) every request for one is refused, a mercenary's and a GM's too.
   """
   @spec queue_for(non_neg_integer(), non_neg_integer() | nil, integer(), [integer()]) ::
           {:ok, integer() | nil} | {:error, atom()}
   def queue_for(match_type, flags, character_id, members) do
+    with true <- MatchRules.warplot?(match_type),
+         closed when closed != :open <- battles() do
+      Logger.info("[Warplot] character #{character_id} can't queue: the battles are not open (#{inspect(closed)})")
+      # (Text 359337: the client's refusal without a reason, as for a map the server can't run.)
+      {:error, :unable_to_queue}
+    else
+      _open -> side_for(match_type, flags, character_id, members)
+    end
+  end
+
+  defp side_for(match_type, flags, character_id, members) do
     mercenary? = Bitwise.band(flags || 0, MatchRules.flag(:as_mercenary)) != 0
 
     if not MatchRules.warplot?(match_type) or mercenary? do

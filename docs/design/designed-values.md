@@ -18678,6 +18678,12 @@ only going into the warplot and four plugs built there by command have been trie
 - **Boss tokens drop** from Selene at **0.2%** and Ohmna at **1.53%**, the shares a fan database recorded, one roll a kill for the
   group; Trogun, Mordechai and Stormtalon get Selene's rate and Avatus Ohmna's. Where: `warplot_token_drops.json`. Status: reference (those
   two), guess (the others). Jack Shade's token has no source, so only `/c warplot token` gives it.
+- **The battles' queue is closed until an operator opens it** (`config :bezgelor_world, warplot_battles: true`, `WARPLOT_BATTLES=on`,
+  or `/c warplot queue open` until the restart). While it is closed, warparties and mercenaries get the client's refusal without a reason (result 14,
+  text 359337); the warplots themselves are open, and a GM can start a battle (`/c warplot battle`). Without the tables
+  `HousingWarplotPlugInfo`, `HousingWarplotBossToken` and `Item2WarplotBossToken` no battle is made at all, whatever the setting: no plug could be
+  put up, and with no time limit it would not end. Basis: none in the game; our choice, since no battle has been played by full teams yet.
+  Where: `Warplots.battles/0`, `queue_for/4`, `Matching.Data.available?/1`. Status: designed.
 - **The queue:** a warparty needs **10** members online to queue and 10 in the queue to be matched (config
   `:warplot_queue_members`; a GM's request is not asked for the first). Every request of its members that is not a mercenary's plays on its side, and
   it takes the rank's permission: a member without it comes in the group of one who has it, or as a mercenary. Mercenaries go to the

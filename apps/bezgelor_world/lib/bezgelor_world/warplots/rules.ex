@@ -56,6 +56,14 @@ defmodule BezgelorWorld.Warplots.Rules do
   def queue_members, do: Application.get_env(:bezgelor_world, :warplot_queue_members, 10)
 
   @doc """
+  Has the operator opened the battles' queue (`config :bezgelor_world, :warplot_battles`; `WARPLOT_BATTLES=on` at the
+  start, `/c warplot queue open` on a running server)? Closed unless they did: designed, until a battle has been played
+  by full teams.
+  """
+  @spec battles_open?() :: boolean()
+  def battles_open?, do: Application.get_env(:bezgelor_world, :warplot_battles, false) == true
+
+  @doc """
   May an item go into a warparty's bank? Its boss tokens and its warplot kits, what a warplot uses. Nothing can be taken
   out, so anything else would be lost: designed, as the live game let players lose it.
   """

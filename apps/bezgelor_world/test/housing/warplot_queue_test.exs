@@ -15,9 +15,12 @@ defmodule BezgelorWorld.Housing.WarplotQueueTest do
 
   setup do
     Application.put_env(:bezgelor_world, :warplot_queue_members, 1)
+    # (Closed unless an operator opens it: `BezgelorWorld.Warplots.BattlesClosedTest`.)
+    Application.put_env(:bezgelor_world, :warplot_battles, true)
 
     on_exit(fn ->
       Application.delete_env(:bezgelor_world, :warplot_queue_members)
+      Application.delete_env(:bezgelor_world, :warplot_battles)
       :sys.replace_state(Manager, fn s -> %{s | core: BezgelorWorld.Matching.Core.new()} end)
     end)
   end

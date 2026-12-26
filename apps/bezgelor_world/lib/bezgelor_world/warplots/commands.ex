@@ -13,6 +13,9 @@ defmodule BezgelorWorld.Warplots.Commands do
     * `/c warplot plugs [text]` - the plugs a warplot takes, by name, with their plot type and price
     * `/c warplot plug <plot 1-8> <plugItemId>` - place a plug for free (in your warplot)
     * `/c warplot unplug <plot 1-8>` - remove one
+    * `/c warplot queue` - is the queue for battles open?
+    * `/c warplot queue open|closed` - open or close it on this server, until it restarts (`WARPLOT_BATTLES` sets it at the
+      start). Who is in it already stays in it
 
   A battle for one or two testers:
 
@@ -53,7 +56,7 @@ defmodule BezgelorWorld.Warplots.Commands do
   require Logger
 
   @usage "Usage: /c warplot [leave | info | create <name> | disband | coins <n> | tokens | token <item> [n] | plugs [text] | plug <plot> <plug> | " <>
-           "unplug <plot> | battle [fast] [default] [name ...] | score | node <1-5> | paks <n> | use <plot> | upgrade [plot] | " <>
+           "unplug <plot> | queue [open|closed] | battle [fast] [default] [name ...] | score | node <1-5> | paks <n> | use <plot> | upgrade [plot] | " <>
            "repair [plot] | boss <item> | hit <plot|north|south> [percent] | drain <percent>]"
 
   # `/c warplot battle fast`: `Matching.Pvp` reads the times, `Scripts.WarplotBattle` the rest.
@@ -210,6 +213,14 @@ defmodule BezgelorWorld.Warplots.Commands do
     end
   end
 
+  def run(["queue"], state), do: {system(queue_status()), state}
+
+  def run(["queue", word], state) when word in ["open", "closed"] do
+    Application.put_env(:bezgelor_world, :warplot_battles, word == "open")
+    Logger.info("[Warplot] GM #{state.session_data[:character].name} set the battles' queue to #{word}")
+    {system(queue_status()), state}
+  end
+
   def run(["battle" | args], state) do
     {options, words} = Enum.split_with(args, &(&1 in ["fast", "default"]))
     # (A name can be two words: all of them are one character's first.)
@@ -236,9 +247,12 @@ defmodule BezgelorWorld.Warplots.Commands do
     blue = for {_name, {_account, %{character_id: cid}}} <- found, cid != me, uniq: true, do: cid
     red = [me | group -- [me | blue]]
 
-    case {missing, battle_map()} do
+    case {missing, Data.missing() == [] && battle_map()} do
       {[_ | _], _} ->
         {system("Not online: #{Enum.map_join(missing, ", ", &elem(&1, 0))}."), state}
+
+      {_, false} ->
+        {system(queue_status()), state}
 
       {_, nil} ->
         {system("There is no warplot battle map."), state}
@@ -280,6 +294,19 @@ defmodule BezgelorWorld.Warplots.Commands do
   end
 
   def run(_args, state), do: {system(@usage), state}
+
+  defp queue_status do
+    case Warplots.battles() do
+      :open ->
+        "The queue for warplot battles is open."
+
+      :closed ->
+        "The queue for warplot battles is closed (/c warplot queue open, or WARPLOT_BATTLES=on at the start)."
+
+      {:missing, files} ->
+        "There are no warplot battles without #{Enum.join(files, ", ")}: extract the client's tables again."
+    end
+  end
 
   defp start_battle(map, red, blue, options) do
     teams = Map.merge(Map.new(red, &{&1, 0}), Map.new(blue, &{&1, 1}))

@@ -450,6 +450,7 @@ game's own housing window, whatever its privacy.
 | `/c warplot token <item> [n]` | `housing.manage` | Put boss tokens in your warparty's bank |
 | `/c warplot plug <plot 1-8> <plugItemId>` | `housing.manage` | Place a plug for free, in your warplot |
 | `/c warplot unplug <plot 1-8>` | `housing.manage` | Remove one |
+| `/c warplot queue [open or closed]` | `instances.close` | Is the queue for battles open? Opens or closes it on this server until it restarts; `WARPLOT_BATTLES=on` in the server's environment opens it at the start. It is closed by default, and always without the client's three warplot tables |
 | `/c warplot battle [fast] [default] [name ...]` | `instances.close` | Start a battle now, with any number of players: your group is Red, the named characters Blue. `fast` shortens it, `default` gives both sides the standard plugs |
 | `/c warplot score` | `instances.close` | Energy, Nano-Paks, nodes, generators and plugs of both sides |
 | `/c warplot node <1-5>` | `instances.close` | Use a node from anywhere |
