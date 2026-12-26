@@ -407,10 +407,21 @@ Within each area the most gameplay-relevant entries come first.
   share the shield takes (ShieldMitigationMax, property 175) is multiplied by
   `1 - pierce`, as armor pierce does with mitigation, and health takes the
   rest: 25% to the shield and 75% to health where the shield takes 50%. The
-  size of the hit does not change. Other rows keep `dataBits05` unread, since
-  no tooltip prints it for them. This formula has not been verified against
+  size of the hit does not change. Rows that no tooltip calls a shield pierce
+  keep `dataBits05` unread. This formula has not been verified against
   retail damage. Where: `spell/damage_calculator.ex` `apply_shield/2`,
   `@shield_pierce_effects`. Status: client (row and amount), designed
+  (formula).
+- **Charged Shot pierces the shield from Tier 4 on, by the same formula.**
+  Tooltip 506145 says that C1, C2 and C3 each pierce the shield. The damage
+  rows of those stages, normal and surged, hold 1.0, 0.75 and 0.5 in
+  `dataBits05` from that rank on, and nothing below it, so the shield takes
+  none, a quarter and half of its share. The tooltip prints its amounts from
+  Spell4 34718's `lasData`, which is not in the extracted tables, so the rows'
+  amounts have not been compared with it. The Tier 8 burn (200707) also holds
+  0.5, but its tooltip (506146) names no pierce, and it is left unread. Where:
+  `spell/damage_calculator.ex` `@shield_pierce_bases`. Status: client (rows
+  and the tooltip's pierce), derived (`dataBits05` as the amount), designed
   (formula).
 - **Vigor scales rolled damage by `1 + health_fraction × vigor_bonus`.**
   Build 16042's `GetVigor` (`0x14064b820`) gets a multiplier from GameFormula
@@ -553,9 +564,13 @@ Within each area the most gameplay-relevant entries come first.
   further stack folds after the ones before it, so a row's bound holds for the stacks together
   (our choice). Verified rows: Void Touch's buff, Combat Tactics, Can't Stop, Won't Stop and
   Smackdown's tier 8 Kinetic Energy drain cut, the Engineer's Hardened Armor, Provocation Boost
-  and Empowered Eradication, the Electro-Drill, Atomic Slash and Mind Burst Empowers. Where:
-  `spell/spell_modification.ex`, `spell/vital.ex`, `spell/caster.ex`. Status: designed (the
-  formula is the client's; the row list and the rounding are ours).
+  and Empowered Eradication, the Electro-Drill, Atomic Slash and Mind Burst Empowers, and Shock Pulse's
+  tier 8 (row 178836: +0.1 a stack to dataBits00 of the Absorption rows of spell group 750, which all hold
+  1.0). The client's effect value reads no dataBits for Absorption, so an absorb is scaled by the modified
+  dataBits00 over the table's (our choice). The tooltip prints that tier's percentage from Spell4 column
+  lasData02, which the client's Spell4 table does not have, so the 10% is the modification row's and is not compared with it. Where:
+  `spell/spell_modification.ex`, `spell/support_effects.ex`, `spell/vital.ex`, `spell/caster.ex`. Status:
+  designed (the formula is the client's; the row list, the rounding and the absorb's scale are ours).
 - **A Proxy's chance is rolled where its spell modifies a cooldown** (2026-12-23, GitHub #2911, #236). `dataBits03`
   of a Proxy row is a float32 fraction there, and one roll of 10,000 decides each cast, after the row's prerequisites
   and cap. Basis: the tooltips print the column as the chance, "There is a $(eff=143767.data03pct) chance that the
@@ -1762,7 +1777,7 @@ Within each area the most gameplay-relevant entries come first.
   a deflected attack counts is designed.
 - **Class On Start passives: the Warrior's (46707), selected rows of the
   Engineer's (58450) and Medic's (52081), the Stalker's deflect row
-  (70634), the Esper's Pyrokinetic Flame row (75261), and the
+  (70634), the Esper's Pyrokinetic Flame and Incapacitate rows (75261), and the
   Spellslinger's critical-hit row (69704)**, on world
   entry with the AMP and stance passives. Their activation counts reset
   per window.
@@ -1801,13 +1816,27 @@ Within each area the most gameplay-relevant entries come first.
   Stalker row 179699 checks that Decimate is slotted when the Stalker
   deflects. It resets Decimate's cooldown at most once every three seconds
   (build 16042 tooltip 451641 and effects 179699 and 231551). The Esper's
-  75261 is cast for its trigger-87 row (205153) only (2026-12-24, GitHub
-  #2911): it gives "Pyrokinetic Flame is now instant" (78231) when a vital
+  75261 is cast for two rows. Its trigger-87 row (205153; 2026-12-24, GitHub
+  #2911) gives "Pyrokinetic Flame is now instant" (78231) when a vital
   changes at 3 or more Psi Points while Pyrokinetic Flame is on the action
   set (holder condition 36657, which is also the persistence of the buff's
-  ModifySpell row 205149). Its row on trigger 206 (194025, "Incapacitate -
-  Proc Blind") and its two on trigger 11 (200694 and 201501, which take off
-  markers that `spell/standing_still.ex` keeps with the cast) do not fire;
+  ModifySpell row 205149). Its trigger-206 row (194025; 2026-12-25, GitHub
+  #2911) casts Incapacitate's Blind (57712, 1.75 s) at a foe whose cast the
+  Esper interrupts while that foe is under displayed Tier 8 Incapacitate
+  (55085, target condition 33697): "If foes are casting, apply a Blind"
+  (text 508511). The row fires once in 1000 ms for the Esper, not for each
+  foe (dataBits04 1000, dataBits05 1, "How often a proc fires" above), so a
+  cast that interrupts several foes Blinds one of them. The text says "foes"
+  and names no limit; the row is followed, because the client's tooltips take
+  a limit "per foe" from another effect's duration (texts 531648, 526986),
+  not from dataBits04. No recording has been checked for this. The Blind
+  lands as an interrupting crowd-control state (CC state 15): interrupt armor
+  stops it and gives up a point for it. No Blind lowers its holder's Hit Chance
+  on this server yet, so a Blinded foe's attacks land as before (the deflect
+  roll reads Blunder's chance, `Spell.ForcedAction.deflected_chance/1`, and no CC state).
+  The passive's two rows on trigger 11 (200694 and
+  201501, which take off markers that `spell/standing_still.ex` keeps with
+  the cast) do not fire;
   its Proxy row casts 29461, whose procs have no listener. The Spellslinger's
   69704 is cast for its trigger-145 row (175756) only (2026-12-08, reports
   1354, 1469, 1588, 1635: "Flame Burst never becomes usable after a crit"): it
@@ -2565,6 +2594,24 @@ Within each area the most gameplay-relevant entries come first.
   and is read so for these 45 rows only (GitHub #2911). Where:
   `spell/mental_boon.ex`, `spell/caster.ex` `round_caster/2` and
   `proxied_spell/1`. Status: derived (the client tables and the tooltip).
+- **Annihilation's Tier 8 field marks the foes it hits** (2026-12-25, GitHub
+  #2911). The field's Proxy row 228840 (Spell4 60071) names the mark, 77045, in
+  dataBits01 and nothing in dataBits00, and is read so for this row only. The
+  Tier 8 procs on Gamma Rays and Quantum Cascade ask for a foe under 77045
+  (prerequisite 40089), and no other row casts it. The mark must be the
+  Medic's own: the tooltip says "your" Annihilation, and the client's type 50
+  compares the aura's caster. That is checked for 40089 only; the other type 50
+  prerequisites still ignore who cast the spell. For the same reason each Medic
+  keeps a mark of their own on a foe, although stack group 1267 (cap 1, type 1)
+  would share one across casters: two overlapping fields would otherwise take
+  each other's mark off with every pulse. The group's other spells are
+  unchanged. The Gamma Rays proc (221414) takes the client's spell group 689,
+  which leaves out the middle beam of the tier indexes 5 to 8 (52423 to 52426,
+  Tiers 4 to 7): there the two side beams alone deal the extra damage. Where:
+  `spell/annihilation.ex`, `spell/caster.ex` `proxied_spell/1`,
+  `spell/prerequisite.ex` `@checked_under_spell_by_other`, `spell/auras.ex`
+  `@per_caster_spells`. Status: derived (the client tables and tooltip 514800);
+  the mark per Medic is designed, with no recording of two Medics.
 - **Transfusion's one place goes to a hurt party member round the Medic, and
   its cost is a loss of health, not a hit** (2026-12-24, GitHub #2911). The
   area spell the AMP's tick casts (77769) places no telegraph and its
@@ -2726,6 +2773,12 @@ Within each area the most gameplay-relevant entries come first.
   tier's ability tooltip names that spell's damage row (tier 2: 132866 of 55682). Before, the
   Phantoms swung with their model's attack, Shadow Peep's 4495 (Moxie and Assault Power only),
   and hit for 0. Where: `zone/pets.ex` `pet_attack/1`. Status: designed (link).
+- **A pet's summon is an active spell of its owner while the pet lives** (#2911), for conditions of type 129
+  (SpellObj), as a ride's is. Basis: the SummonPet row lasts as long as the pet, and "Geist Buff" (70277, 15%
+  less damage taken "while Geist is alive") stays only under Spell4Group 487 (Prerequisite 29516), which holds
+  the Geist's nine summons and nothing else. Before, the buff went on the next zone tick. One other condition of
+  the type names a group with a pet's summon (29344, the Stalker's Clone); it gates only a row of 38974, which nothing
+  casts. UnderSpell (15) does not read it. Where: `spell/prerequisite.ex` (`:pet_spells`). Status: derived.
 - **The Stalker's Clone has a rotation:** it casts its own tier's Slash - Base every 1.25 s (three
   slashes, at the Proxy rows' 133, 433 and 733 ms), Precision Strike every 5 s, and Pounce w/ Snare
   at a target out of the slash's reach and within Pounce's 25 m, once in its 15 s cooldown. Basis: each
@@ -3350,6 +3403,20 @@ Within each area the most gameplay-relevant entries come first.
   `spell/prerequisite.ex`, `spell/forced_action.ex` `group_crits/2`,
   `spell/caster.ex`, `spell/damage_calculator.ex` `heal/4`. Status: derived,
   designed.
+- **Fusion Probe puts its marker on the Medic, and at Tier 8 Crisis Wave and Flash crit under it** (2026-12-25,
+  issue 2911). From the client: every rank launches a probe while the Medic is not under "Active Probe Fluff"
+  (Spell4 88570) and detonates one while they are (prerequisites 44533 and 44532); the marker's rows 231975 and 231980
+  name the spell groups 780 (Crisis Wave) and 781 (Flash), last 5 s and want the ability on the bar at its last rank
+  (prerequisite 44547); text 769874 promises a 100% chance to critically heal "while you have an active" probe; "Remove
+  Fluff" (88590) removes the marker. No client row casts 88570 or 88590. Ours: the launch (Spell4Base 63021) casts the
+  marker and the detonation (63022) the removal, on the Medic, as each executes; no cast uses the marker up (dataBits01
+  999 is read as no limit). The marker lasts 4 s and its two rows 5 s, so without a detonation the critical heals go on
+  for the fifth second. Not done yet: under the marker a second press casts the detector (Spell4Base 63411), which
+  finds no probe, so it neither detonates one nor launches another, and the detonation after 4 s does not come either.
+  Nor is the marker's row 231994 (ModifySpell on the ranks of Fusion Probe itself, group 784) read.
+  Where: `spell/designed_links.ex` `@links`, `spell/forced_action.ex` `group_crits/2`,
+  `spell/prerequisite.ex`. Status: client (the spells, groups, chance, durations and conditions), designed (the links
+  and their moment), not checked in a client.
 - **A target of shared damage takes no more than its row's cap** (2026-12-25, issue 2911). The units a DistributedDamage
   row hits share its damage evenly, each up to dataBits03, a share of the total: Tier 8 Rive (row 230673, 0.7; text
   767235) and row 221158 (0.2; text 569619). So a lone foe takes 70% of a Tier 8 Rive, and two or
@@ -4961,6 +5028,15 @@ table or NF data has drop rates) and **to tune**.
   cast is the same. Ours: the amount is taken from the caster when the aura lands and stays for its 12 s, and current
   health is not raised with the maximum. Where: `spell/property_modifiers.ex` `@support_power_rows`. Status: derived
   (amount), designed (when it is read, current health), not checked in a client.
+- **Stim Drone's Boost adds its row's base value to Maximum Health** (2026-12-25, issue 2911). Texts 324048 and 511251
+  to 511258 (Tier 0 to 8) print the row's parameters as the amount ("Increases your Maximum Health by
+  $(eff=86849.input0pct)"), and the same amount for the heal beside it, whose row has the same parameters: 0.19 of
+  Assault Power and of Support Power at Tier 0, 0.03 more a tier up to 0.43, and 16.59 a level. The row's multiplier
+  (dataBits02) is 1.0, no change. Ours: the amount is the client's effect value formula
+  (`DamageCalculator.base_value/3`), as for the heal but without its variance and critical hits, taken when the aura
+  lands and kept for its 10 s. The Boost itself does not raise current health; the heal, 10 ms later, fills up to the
+  raised maximum. When the Boost ends, health above the maximum comes down to it. Where: `spell/property_modifiers.ex`
+  `@base_value_rows`. Status: derived (amount), designed (when it is read, current health), not checked in a client.
 - **Tier 8 Relentless Strikes counts its uses for Kinetic Boost** (2026-12-25, issue 2911). Text 509188 promises
   the boost on the third use of the ability: row 132539 of Spell4 55534 (10 Kinetic Energy every 250 ms for 3 s).
   "Relentless Strikes - Counter - T8" (77319) is a mark of 3 s with two stacks at most (Spell4StackGroup
@@ -5646,7 +5722,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `preq_item` whose Item2 `quest2IdActivation` is the quest) and no creature gives them; the item is the
   trophy the quest text describes ("You've recovered a Soul Stone from Gloomstone's pile of rubble"). No
   client table says what drops it, so `tools/quest_starter_drops.py` writes
-  `apps/bezgelor_data/priv/data/quest_starter_drops.json`: an archived Jabbithole NPC page's drop list holds the
+  `apps/bezgelor_data/priv/data/quest_starter_drops.json`: for an item in the tool's `NAMED_DROPPERS` the creature named
+  there (`reference`: the heart 42284 of 9476), else an archived Jabbithole NPC page's drop list holds the
   item (provenance `reference`, the page in `basis`), else a unit whose own gate asks that the quest is untaken and
   the item is not held (`derived`: the Alchemist's Notes 31162 of 6658, the Mask of Life 39756 of 7987; using the
   unit gives the item), else the `$(creature=N)` ids in the quest's text minus its
@@ -13705,6 +13782,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   Drusera moves between 38772, 38773, 38782 and 38783.
   The Security Avatar stays at 38796. The 6 m approach, talk and cube ranges and 5 m console range allow
   for the distance between the direction markers and the placed props. Guide and avatar placements are inferred.
+  A datacube the character has read before (the client offers no click on it) counts once its step is active and
+  the player is in its room: within 115 m across and 15 m in height. Our choice; the last elemental boss before the
+  second cube falls 49 m from its marker, that fight counts up to 68 m from it, and the pad it lights is 111 m away. Status: designed (#3608).
   At the [Core Control entrance](https://youtu.be/MSWLPg2AsX8?t=482) Drusera rises into view. The script
   requests her default birth sequence within an estimated 15 m of 38772, before the 6 m conversation trigger.
   The three recorded Drusera interactions use voiced lines 505657, 505467 and 505692. The avatar taunts
@@ -13755,8 +13835,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   aisle during combat while keeping both side room centers outside the encounter. The Primal Lab cube
   (1754) enables the chamber pad for this player. Each discovery replaces its undiscovered model for the
   reader only (datacubes 573–575). The client no longer offers the datacube action after discovery.
-  On a repeat run, reaching the matching cube within 6 m while its step is active counts as reading
-  it again. The [first](https://youtu.be/MSWLPg2AsX8?t=735) and
+  On a repeat run, being in the matching cube's room (115 m across, see above) while its step is active
+  counts as reading it again. The [first](https://youtu.be/MSWLPg2AsX8?t=735) and
   [second](https://youtu.be/MSWLPg2AsX8?t=1289) cubes float above matching pedestals. Both variants use
   the top of model 5337 or 5336 as the origin, 2.996 m above its base. The cube model adds the hover gap.
   The discover step (15939 for Dominion 8870, 15936 for Exiles 8869) waits for escape because the 300 m marker already
@@ -17152,12 +17232,29 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
 ## Housing
 
 Research: `docs/research/2026-10-11-housing.md`. Values the client gives
-(GameFormula 1035 owned-decor limit 1000, 1178 placed limit 500,
-HousingDecorLimitCategory limits, HousingDecorInfo prices and scale ranges,
+(GameFormula 1035 owned-decor limit 1000, 1178 inside placed limit 500, 1097
+outside placed limit 500, HousingDecorLimitCategory limits, HousingDecorInfo prices and scale ranges,
 residence names 3-24 from the client's text filter, the plug vendor's
 ListType 0) and NF's (the residence property 35, "<name>'s House", the
 Construction Yard on plot 0, 100 decor per message, the random list of 50)
 are not listed.
+
+- **Decor limits follow the client:** inside 500 + ExtraDecorSlots, outside 500 +
+  ExtraDecorSlots, owned 1000 + 2 × ExtraDecorSlots; ExtraDecorSlots is the
+  residence owner's reward property 31, fed by entitlement 26 (the store's Décor
+  Limit, at most 2000). Whose slots count is ours: the client reads those of the player
+  at the keyboard, so a roommate without slots is stopped by their own client at 500.
+  A piece is inside when it is more than 60 under the plot's
+  ground (GameFormula 1099 datafloat0), outside when it is a
+  landscape piece (DecorType 6) or above that height, and hooks and interior
+  options (DecorType 1 to 3) count for neither side, as the client sorts them
+  (`0x1404c19c0`; interiors `GetCurrentMaxPlacedDecorInterior` `0x1406a9e20`,
+  exteriors `...Exterior` `0x1406a9f10`, owned `GetMaxOwnedDecor` `0x1406aa5a0`).
+  Open: the client also leaves out a DecorType 4 piece for which a test (`0x140724910`)
+  is true; what that test asks is not known, and here such a piece counts. A piece that
+  moves to the other side needs room there (ours).
+  Extra slots are read only past the base limit; a home over its limit keeps its
+  decor. Where: `BezgelorWorld.Housing.Rules`. Status: reference/client.
 
 - **A character owns a residence from level 14**, created when it reaches
   that level (or, at any level, by `/c house` or an admin action);
@@ -19214,6 +19311,48 @@ Nexus Survival Kit, had been salvaged into materials).
   Assorted Runecrafting Bag, by the opener's rune tier. Where:
   `BezgelorCore.ChallengeBags`, `Crafting.LootBags.level_bag/1`. Status:
   designed guess (the recipe costs and tiers derived); retail contents unknown.
+- **The Daily Rewards vouchers pay the amounts of a player wiki of the live
+  game.** Their tooltips name a currency and no amount ("Redeemable for Elder
+  Gems."), so they were refused and kept before (report 3964). The WildStar Wiki
+  has a page for each, all by one editor on 4 November 2017, while the servers
+  were running; its amounts did not change in later revisions. No source says
+  whether an amount depends on the opener's level or on a roll: that each is
+  fixed is our reading. Where: `Crafting.LootBags.currency_bag/1`,
+  `Crafting.Salvage`. Status: amounts reference, "fixed" designed.
+  - Elder Gem Voucher (83618): 15 Elder Gems
+    ([wiki](https://wildstar.fandom.com/wiki/Elder_Gem_Voucher)). A player's sum
+    of 200 login days fits: 300 Elder Gems, with 19 vouchers in that time
+    ([Reddit](https://www.reddit.com/r/WildStar/comments/453aro/_/czv1bj5/), 10
+    February 2016).
+  - Crafting Vouchers (84945): 200 Crafting Vouchers
+    ([wiki](https://wildstar.fandom.com/wiki/Crafting_Vouchers)). The same
+    player's rounded sum is higher: 5,000 in 200 days, with 19 bags in that time
+    (3,800 at 200 each).
+  - Renown Certificate (84943): 2,100 Renown
+    ([wiki](https://wildstar.fandom.com/wiki/Renown_Certificate)). No second
+    source names an amount.
+  - Medal of Glory (84944): 50 Glory
+    ([wiki](https://wildstar.fandom.com/wiki/Medal_of_Glory)). The player's sum
+    says 1,000 Glory in 200 days, in which the table hands out six medals, and
+    does not settle it.
+- **A loot bag whose currency does not fit in the wallet is refused and kept.**
+  The amount must fit whole, or nothing of the bag is paid. The client's
+  CurrencyType gives Renown,
+  Elder Gems, Crafting Vouchers and Glory no cap; for a currency without one the
+  most is what the wallet stores (2,147,483,647). Prestige has a cap of 12,000 in
+  that table, which the server does not apply yet; the check uses the wallet's
+  limit for it too. A chat line says that the item is still in the inventory. Where: `Crafting.Salvage` (`:currency_full`).
+  Status: designed, our choice.
+- **The Crafting Material Bag (83634) rolls as the challenge Crafter's Bag of
+  the opener's level step.** A Daily Rewards bag on login day 19 and every ten
+  days after. Its tooltip ("Filled with useful crafting materials.") names no
+  item, and no archived page, report or player's list gives its contents. It
+  rolls as the Crafter's Bag (above) that is Novice (84758) below level 20,
+  Apprentice at 20-29, Journeyman at 30-39, Artisan at 40-49 and Expert (84762)
+  from 50: three to five materials. The steps are the materials' own power
+  levels (10, 20, 30, 40, 50). It was refused and kept before (report 3964).
+  Where: `Crafting.LootBags.level_bag/1` and `for_level/2`, `Crafting.Salvage`.
+  Status: designed guess, our choice; retail contents unknown.
 - **The path Upgrade Kits (49993-50000) give their path's upgrade and a second
   item.** They are the PathReward items of path levels 15 (49993-49996) and 30
   (49997-50000), one per path in PathType order (Soldier, Settler, Scientist,
@@ -19236,15 +19375,9 @@ Nexus Survival Kit, had been salvaged into materials).
   with The Mayor's Briefcase (19275). They were refused and kept before (report
   3374). Where: `Crafting.LootBags.path_kit/1`, `Crafting.Salvage`. Status:
   reference (archived Jabbithole pages); the Settler's kits derived.
-- **Not designed, so refused:** the other loot bags of the login days
-  (Crafting Vouchers, Elder Gem
-  Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Crafting
-  Material Bag, Phageform Mount Customization; the Housing Decor Bag now opens, below; the Plump
-  Purse, the Nexus Survival Kit and the Assorted Runecrafting Bag now open,
-  above).
-  Their tooltips name what they hold, but
-  no amount or item list is in the client. Owner's call. (Two exceptions now
-  open, below: a box whose tooltip states an amount, and a dye box.)
+- **Not designed, so refused:** of the loot bags of the login days, only the
+  Phageform Mount Customization (75012). No amount or item list for it is in the
+  client. Owner's call. The other login bags open (above and below).
 
 - **Items that are not gear are refused, except the containers the client
   lists as salvageable.** Salvaging rolled crafting materials for anything
@@ -19454,6 +19587,11 @@ schematics (their cost in credits is not charged).
   set debuffs may land on the wearer. Where: `item_properties.ex`
   `set_bonuses/1`, `equipment_refresh.ex` `sync_set_spells/3`. Status: designed
   (how bonuses combine; the tables are the client's).
+- **While the step "make a Lesser Life Rune: Health" of Basic Rune Crafting
+  (9097 in Thayd, 9101 in Illium) is open, another rune craft is refused when
+  it would leave fewer of that rune's materials than the step needs.** What the
+  original server did is not known. Where: `Crafting.QuestMaterials`. Status:
+  designed, our choice.
 
 ### Work orders: tradeskill quests (#115)
 
@@ -27752,3 +27890,36 @@ Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities t
   script listens for) and 87505 (38371, which nothing casts).
   Where: `Spell.Prerequisite:@checked_is_creature`. Test: `test/spell/creature_only_rows_test.exs`. Status: derived (the
   conditions), designed (which prerequisites are checked).
+
+## Elyona the Mad and the Genesis Chamber (9017, 2026-12-26)
+
+Sources, recordings of the live game: A is https://www.youtube.com/watch?v=GOnZat2tF1s (2014-09-29, her cast bar for the
+whole fight), B https://www.youtube.com/watch?v=g3JO2FrOqB0 (2014-09-12, the combat log), C
+https://www.youtube.com/watch?v=4hUPQHcs774 (2014-07-07), D https://www.youtube.com/watch?v=s_dsM-5JwJQ (2014-11-02, the scene), E
+https://www.youtube.com/watch?v=pELeR-F4CAE (uploaded in 2019). Where: `BezgelorWorld.Scripts.ElyonaTheMad`,
+`BezgelorWorld.Scripts.GenesisChamber`, `BezgelorWorld.Cinematic.ElyonaTheMadIntro`. Tests: `test/quest/descent_into_madness_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| Her spells | 63505, 44305 with 44304, 44303, 44315 | `derived` | The names and cast bars of A (2.0, 1.5 and 4.0 s) and the names in B's combat log; among Gurka's spells only 44305 has the 2.0 s, and her veteran Afflicted Soil 63506 and Blinding Dark 63508 have the same times as the normal ones taken here. The bolt reaches the platform's rim from its middle: 63505 (45 m), not 51965 (15 m), although the archive lists 51965 for her (https://datacube.nexus/#/spells/2914) |
+| Deadly Defilement's circles | five, a second apart, the first as the bar ends | `reference` | SpellPhase 6213 to 6219; A at 1:41.8 to 1:47.2 |
+| The unit that carries a circle | Creature2 56572, at level 50 | `guess` | Gurka's unit, a guess there too (`ruins-of-kel-voreth.json`); Gurka's has level 25 on normal, this one has Elyona's level |
+| Phases | below 66 % and 30 % | `derived` | A: the new spell first comes after 66.7 to 65.3 % and 30.04 to 29.1 % |
+| Phase 1 | Defilement 8.8 s after the pull, then every 18.7 s | `reference` | A: the pull at 0:52, the first cast at 1:00.3; 12 casts, 17.5 to 20 s apart; 8.8 s and 18.7 s are ours |
+| Phase 2 | Soil after 2.3 s, Defilement as it ends, every 21.5 s | `reference` | A, 13 rounds, 21.4 to 21.9 s |
+| Phase 3 | Blinding Dark after 0.7 s, Soil, Defilement, every 29.7 s | `reference` | A, 8 rounds, 28.7 to 30.9 s |
+| Interrupt armour | infinite | `reference` | C at 0:31, the sign on her target frame |
+| Which damage rows | the veteran row for the bolt, the normal ones for the circles and Blinding Dark; Afflicted Soil has one row for both | `derived` | B: bolts of 4.9k to 8.5k after armour, where the normal row gives 3,566 before it; Defilement about 9k, Blinding Dark 7k, which the veteran rows (17.8k, 26.7k) overshoot |
+| Leash | 100 m | `guess` | The archive saw her up to 95 m from her place |
+| Return after death | 120 s | `guess` | C: alive at 0:31, dead by 2:08, back at 3:21, so 73 to 170 s |
+| The Portal to Surface | 3.5 s after her death, until she is back | `reference` | A 13:02.5 to 13:06, C 5:06.5 to 5:09.5 and 3:21.3 |
+| Where the portal leads | WorldLocation2 41221, before the Nursery Tower's door | `derived` | `objective_teleports.json`; no recording shows the arrival |
+| The scene's times | the chamber in view, black 2.0 s after the arrival, the scene 1.2 s later; in 1.0 s out of the black, at the end 1.5 s into it; cuts at the sequences' own starts | `reference` for the fades, `derived` for the cuts, `guess` for the 2.0 s, which hold our client's loading screen | D at 0:00.4 to 0:15.4 |
+| Who sees the scene | each player once until a restart, nobody who has completed 9017, nor who logs in within 100 m of her | `guess`; the 100 m are ours, since the scene cannot be left while a fight may be on | It plays in B, D and https://www.youtube.com/watch?v=m7l_oweHbGU; in E a player who had been there before arrives without it. Against it: B's player writes "I can solo" in the chat before the scene, so may have killed her before |
+
+- **The heart (42284) drops from her**, not from the Invisible Loot Unit 42806 (`quest_starter_drops.json`, `reference`: the archive
+  counts 6,355 of them from her). Until this it dropped only from that unit, and none stands in the Nursery, so killing her did not start "Mad Heart" (9476).
+- **Not built, for want of evidence:** the older fight in the client's tables. Kinetic Barrier 58554 with its channel 58559 from
+  Mad Disciples 53633 (places WorldLocation2 42151 and 42153 to 42157), Mad Zealots 53634, Spitfire 58729 with 58734 and 58568 with 58613 at
+  the Spitfire Targets 53831 (42288 to 42303, 46202 to 46209), Elemental Oblivion 58626, which spares who wears One With the
+  Elements 58628, and Corrupt 70292. The archive saw the units; no recording from July 2014 on shows any of it.

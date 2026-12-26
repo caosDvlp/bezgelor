@@ -189,6 +189,7 @@ defmodule BezgelorWorld.Scripts.Expeditions do
 
       true ->
         way = ahead(guide.position, way)
+
         {[{:move_path, guide.guid, Enum.map(way, &elem(&1, 1)), speed}],
          [{:walking, guide.position} | way] ++ rest}
     end

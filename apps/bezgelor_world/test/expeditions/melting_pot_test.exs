@@ -213,7 +213,9 @@ defmodule BezgelorWorld.Expeditions.MeltingPotTest do
 
   test "each decor a run can give is an item that goes into the decor crate" do
     {:ok, json} =
-      File.read(Application.app_dir(:bezgelor_data, "priv/data/instances/housing-melting-pot.json"))
+      File.read(
+        Application.app_dir(:bezgelor_data, "priv/data/instances/housing-melting-pot.json")
+      )
 
     decor = for [item, _weight] <- Jason.decode!(json)["expedition"]["rewards"]["decor"], do: item
     assert Enum.sort(decor) == @decor
