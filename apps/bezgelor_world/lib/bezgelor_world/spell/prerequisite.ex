@@ -465,6 +465,19 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 22151 (any unit but 42682, the Repairbot): the Defense rows 133445 and 133446 of the Repairbot's Shield Boost
   #     (55919), for the allies round the bot and not the bot. Unchecked, the rows landed on no one (#2911). Else only
   #     the shield rows of its channel (35658, 55872, 55873, 55876 to 55881) and of 77251 name it.
+  #   * Five creatures' attacks that carry one more damage row for one to three kinds of creature (#2595). Unchecked, a
+  #     player took that row on top of the one meant for players:
+  #       23680 (53457, the Strain Mauler's Regurgitated Spawn): Gorge 57676, 50 times the target's health.
+  #       7233 (the Generator 21642 or the Laser Target 22062, Siege of Tempest Refuge): Battering Ram Bomb 29248,
+  #       100,000, and Time Bomb 29218, half the target's health. 18225 (anyone but the Generator) and 28033 (the
+  #       defense turrets 21633 or 30746) are the Time Bomb's too: its 3,000, and a SapVital row whose amount the
+  #       server does not read, so it takes nothing from anyone.
+  #       38311 (Super-Invulnotron's Botherbots 71213 or 68101): Kinetic Lance 82212, twice the target's health. It
+  #       stands on a RavelSignal row of the same spell, whose condition is not read and which no script listens for.
+  #       14046 (23176, 34264 or 34312, three units of housing): Agitated Fungal Poison 45194, 5% a second. Its
+  #       twin 38371 has the same row; nothing casts it yet.
+  #     No other row names them. In the world the creatures these rows are for are friends of who casts them, so the
+  #     server spares them, as before.
   #   * 19282, 19283, 19284 (47156, 47278, 47279), 24249, 24250, 24251 (54258, 54259, 54260) and 30332 (38851), the
   #     Holoturrets of the Abandoned Eldan Test Lab, large, standard and micro, and its Augmented Gronyx: the damage rows
   #     of the lab's three powers (45831, 45857, 45872), one share of the target's health for each. Unchecked, every
@@ -498,7 +511,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     24_251,
     30_332,
     20_015,
-    20_630
+    20_630,
+    23_680,
+    7_233,
+    18_225,
+    28_033,
+    38_311,
+    14_046
   ]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
@@ -778,6 +797,37 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp handled?(_id, _depth), do: false
+
+  @doc """
+  Does prerequisite `id` ask that its unit is under Spell4 `spell4_id` (type 15, Equal), itself or through the
+  entries an OtherPrerequisite (11, Equal) condition names?
+  """
+  @spec asks_under_spell?(non_neg_integer() | nil, pos_integer()) :: boolean()
+  def asks_under_spell?(id, spell4_id), do: asks_under_spell?(id, spell4_id, 0)
+
+  defp asks_under_spell?(id, spell4_id, depth) when is_integer(id) and id > 0 and depth < 8 do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.any?(0..2, fn i ->
+          case {Map.get(entry, :"prerequisiteTypeId#{i}", 0),
+                Map.get(entry, :"prerequisiteComparisonId#{i}", 0)} do
+            {@type_under_spell, @equal} ->
+              Map.get(entry, :"value#{i}", 0) == spell4_id
+
+            {@type_other_prerequisite, @equal} ->
+              asks_under_spell?(Map.get(entry, :"objectId#{i}", 0), spell4_id, depth + 1)
+
+            _ ->
+              false
+          end
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  defp asks_under_spell?(_id, _spell4_id, _depth), do: false
 
   defp evaluate(id, unit) do
     case Store.get_prerequisite(id) do
