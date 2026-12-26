@@ -27,7 +27,7 @@ defmodule BezgelorWorld.Scripts.Housing.LoppTreasureParadise do
   use BezgelorWorld.Script, map: 1229
 
   alias BezgelorWorld.Script.Context
-  alias BezgelorWorld.Scripts.Housing.PlugCrew
+  alias BezgelorWorld.Scripts.Housing.{PlugCrew, PlugUnits}
 
   @wheelbarrow 71_410
   @plushie 71_411
@@ -37,6 +37,8 @@ defmodule BezgelorWorld.Scripts.Housing.LoppTreasureParadise do
   @summon 81_948
 
   @look_ms 2_000
+  # The dream (the Hookah's activate spell); its buffs last until they are taken off.
+  @dream 81_979
 
   # StandState and Emotes row of a pose that is held; the Lopp's model has both.
   @dance {7, 91}
@@ -108,11 +110,21 @@ defmodule BezgelorWorld.Scripts.Housing.LoppTreasureParadise do
     members = &members(PlugCrew.away?(ctx, @crew, &1), &1.plot in Map.values(dreams))
 
     {PlugCrew.look(ctx, @crew, before, members) ++
-       Enum.flat_map(camps, &veils(ctx, &1, members.(&1), dreams)) ++
+       Enum.flat_map(camps, &veils(ctx, &1, members.(&1), dreams)) ++ awake(ctx, dreams) ++
        [{:timer, :look, @look_ms}], %{camps: Enum.map(camps, & &1.guid), dreams: dreams}}
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  # Whoever no longer dreams keeps nothing of the dream on them.
+  defp awake(ctx, dreams),
+    do:
+      for(
+        %{guid: player} <- Context.players(ctx),
+        not is_map_key(dreams, player),
+        action <- PlugUnits.put_away(ctx, player, [@dream]),
+        do: action
+      )
 
   # The golden ones are for those who dream there, the plain ones for the others.
   defp veils(ctx, %{guid: camp, plot: plot}, members, dreams) do

@@ -22,7 +22,9 @@ defmodule BezgelorWorld.Scripts.Housing.SnowMansLand do
 
   **Designed** (docs/design/designed-values.md, "Snow Man's Land"): how many Vandals there are, that the three of a fort
   stand in a line, where the Exiles' three are, where the Shovel and the Plushie are, that being among the forts gives the
-  bar and leaving them takes it, and that the residence keeps the answer for its plot. Logs `[Script] SnowMansLand`.
+  bar and leaving them takes it, that a snowball knocks down only players who have the bar themselves
+  (`BezgelorWorld.Spell.AoeTargets`) and leaves each alone for 10 s after a hit (`BezgelorWorld.Spell.DiminishingReturns`),
+  and that the residence keeps the answer for its plot. Logs `[Script] SnowMansLand`.
   """
   use BezgelorWorld.Script, map: 1229
 

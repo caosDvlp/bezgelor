@@ -17524,13 +17524,15 @@ are not listed.
   button of the bar 84037), sent away at the Shovel (73127) and called back at the Lopp Plushie (73128). **Chosen:** six
   Vandals, three at each fort in a line 3.6 to 3.9 m apart, so that one barrage can take three (achievement 6902); that
   whoever is among the forts has the bar: from **13 by 29 m** of the plot's middle on, until **16 by 32 m** or 25 m up or
-  down, looked at once a **second**, and that a player who takes it off goes without until they come again; that the Shovel
-  lies between the forts, always, and the Plushie beside it while the Vandals are away; that the residence keeps the choice
-  for its plot, also while the plug is away; that a crowd control of a player's area spell lands on the units its own target
+  down, looked at once a **second**, and that a player who takes it off goes without until they come again; that of the
+  players a barrage knocks down only those who have the bar too, and that for **10 s** from a hit no snowball knocks the
+  same player down again, whoever throws it (a barrage is ready every 5 s and holds 3 s; Vandals have no such rest); that the
+  Shovel lies between the forts, always, and the Plushie beside it while the Vandals are away; that the residence keeps the
+  choice for its plot, also while the plug is away; that a crowd control of a player's area spell lands on the units its own target
   group names, hostile or not (`Spell.AuraEffects`, `group_cc?/4`; what a creature casts is as before). Where:
   `Housing.Plugs` (`@lopp_units`), `Scripts.Housing.SnowMansLand`, `Scripts.Housing.SnowBallBarrage`,
-  `Scripts.Housing.PlugCrew`, `Spell.AoeTargets`. Status: reference (the units, the
-  questions and whose they are, the bar, the barrage's lane, time and targets, the achievement); derived (the places of the
+  `Scripts.Housing.PlugCrew`, `Spell.AoeTargets` (`plays?/2`), `Spell.DiminishingReturns` (`rests/0`). Status: reference
+  (the units, the questions and whose they are, the bar, the barrage's lane, time and targets, the achievement); derived (the places of the
   two at the Dominion's tower, from the client's own picture of the plug); guess (the rest). Tried in a client, 2026-12-25: the
   bar, the snowball, the Shovel and the Plushie. Not tried: a snowball at another player.
 - **Marauder Cove (plug 536)** (#1020): the crew of six and a notice stand about the cell, and the owner sends the crew away

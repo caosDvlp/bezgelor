@@ -1429,8 +1429,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         Map.get(spell4, :id) in @scene_spells
 
   # An area spell that names whom it is for (its AoE TargetGroup, `AoeTargets.in_group?/2`) controls them, hostile or not:
-  # Snow Ball Barrage 84032 knocks down Snow Man's Land's Lopp Vandals, who are neutral, and other players, friends of the
-  # caster too. A player's casts only: what a creature's do is unchanged (77692 and 78059 of the SuperMall have such a row).
+  # Snow Ball Barrage 84032 knocks down Snow Man's Land's Lopp Vandals, who are neutral, and other players among the forts,
+  # friends of the caster too. A player's casts only: what a creature's do is unchanged (77692 and 78059 of the SuperMall
+  # have such a row).
   defp group_cc?(t, effect, spell4, caster),
     do:
       Map.get(caster, :type) == :player and t.unit.guid != caster.guid and

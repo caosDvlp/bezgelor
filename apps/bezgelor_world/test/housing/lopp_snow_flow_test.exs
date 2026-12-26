@@ -142,6 +142,7 @@ defmodule BezgelorWorld.Housing.LoppSnowFlowTest do
       use_unit(home, hookah)
       wait_until(fn -> of.(:golden) == [] end, 5_000)
       assert unseen?(home, home.player, of.(:plain)) == [false]
+      wait_until(fn -> not has?(home, 81_979) end, 5_000)
 
       # The dream does not wait for a dreamer who has left.
       Process.sleep(1_600)
@@ -200,7 +201,7 @@ defmodule BezgelorWorld.Housing.LoppSnowFlowTest do
 
     # The barrage's button, pressed at `from` with the face to `at` until `landed` (it is ready again after 5 s, and a
     # Vandal can deflect one).
-    defp throw_snow(home, {x, _, z} = from, {tx, _, tz}, landed) do
+    defp throw_snow(home, {x, _, z} = from, {tx, _, tz}, landed, timeout \\ 15_000) do
       Instance.player_moved(home.key, home.player, from, {:math.atan2(x - tx, z - tz), 0.0, 0.0})
 
       wait_until(
@@ -216,8 +217,19 @@ defmodule BezgelorWorld.Housing.LoppSnowFlowTest do
           Process.sleep(300)
           landed.()
         end,
-        15_000
+        timeout
       )
+    end
+
+    # The casts whose snowball lies on `player`, and whether they have `spell`.
+    defp snowed(home, player) do
+      auras = :sys.get_state(home.pid).player_info[player][:auras] || %{}
+      for {_, %{cc_state: 8, spell4_id: 84_032, cast_id: cast}} <- auras, do: cast
+    end
+
+    defp holds?(home, player, spell) do
+      auras = :sys.get_state(home.pid).player_info[player][:auras] || %{}
+      Enum.any?(auras, fn {_, aura} -> aura.spell4_id == spell end)
     end
 
     defp down?(home, guid) do
@@ -304,7 +316,7 @@ defmodule BezgelorWorld.Housing.LoppSnowFlowTest do
       visitor = visitor(home, {bx - 4 * uz, ay, bz + 4 * ux})
       from = {bx + 4 * uz, ay, bz - 4 * ux}
       go(home, from)
-      wait_until(fn -> has?(home, bar()) end, 3_000)
+      wait_until(fn -> has?(home, bar()) and holds?(home, visitor, bar()) end, 3_000)
 
       # The Knockdown that is on the visitor, by its spell.
       thrown = fn ->
@@ -320,6 +332,32 @@ defmodule BezgelorWorld.Housing.LoppSnowFlowTest do
       from = {ax - 3 * ux, ay, az - 3 * uz}
       throw_snow(home, from, c, fn -> length(down(home)) == 3 end)
       wait_until(fn -> earned?(owner.id, scoop) end, 3_000)
+    end
+
+    test "a snowball flies on to nobody beyond the forts, and who was hit has 10 s of rest", %{
+      owner: owner,
+      state: state
+    } do
+      home = snow(state, owner)
+      # One lane, away from the Vandals: the thrower, a player among the forts and one beyond them.
+      spot = fn z -> plus(middle(home), {-8.0, 0.0, z}) end
+      inside = visitor(home, spot.(26.0))
+      beyond = visitor(home, spot.(34.0))
+      go(home, spot.(22.0))
+      wait_until(fn -> has?(home, bar()) and holds?(home, inside, bar()) end, 5_000)
+      refute holds?(home, beyond, bar())
+
+      throw_snow(home, spot.(22.0), spot.(34.0), fn -> snowed(home, inside) != [] end)
+      hit = System.monotonic_time(:millisecond)
+      [first] = snowed(home, inside)
+      assert snowed(home, beyond) == []
+
+      # The barrage is ready again after 5 s, and is thrown all the time.
+      again = fn -> snowed(home, inside) -- [first] != [] end
+      throw_snow(home, spot.(22.0), spot.(34.0), again, 30_000)
+      # (each look at it is up to half a second late)
+      assert System.monotonic_time(:millisecond) - hit > 9_000
+      assert snowed(home, beyond) == []
     end
 
     test "the owner evicts the Vandals and calls them back; nobody else can", %{

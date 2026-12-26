@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Housing.LoppSnowTest do
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.Plugs
   alias BezgelorWorld.Scripts.Housing.{LoppTreasureParadise, SnowBallBarrage, SnowMansLand}
-  alias BezgelorWorld.Spell.AuraEffects
+  alias BezgelorWorld.Spell.{AuraEffects, DiminishingReturns}
 
   @paradise 535
   @snow 547
@@ -124,7 +124,7 @@ defmodule BezgelorWorld.Housing.LoppSnowTest do
       assert [%{effectType: 4, dataBits00: 8, durationTime: 3_000}] = effects(84_032)
     end
 
-    test "the barrage lands on Vandals and on players, friends too, and on nobody else" do
+    test "the barrage lands on Vandals and on players who have the bar too, friends as well, and on nobody else" do
       caster = %{
         guid: 1,
         type: :player,
@@ -155,14 +155,32 @@ defmodule BezgelorWorld.Housing.LoppSnowTest do
         for {:apply_aura, 2, %{cc_state: 8, duration: 3_000}} <- actions, do: :down
       end
 
-      friend = %{caster | guid: 2}
+      friend = %{caster | guid: 2, auras: [SnowMansLand.spells().bar]}
       assert down.(vandal, 84_032) == [:down]
       assert down.(friend, 84_032) == [:down]
       assert down.(%{friend | faction: 167}, 84_032) == [:down]
+      # Without the bar (beyond the forts, or a bystander who took it off), and a bot or a pet of the player's side.
+      assert down.(%{friend | auras: []}, 84_032) == []
+      assert down.(%{vandal | creature_id: 71_392, faction: 166}, 84_032) == []
+      # Somebody a snowball knocked down a moment ago.
+      assert down.(Map.put(friend, :cc_rests, [84_032]), 84_032) == []
       assert down.(%{vandal | creature_id: 71_392}, 84_032) == []
       assert down.(Map.merge(vandal, %{alive?: false, health: 0}), 84_032) == []
       # A spell that names no group needs a hostile target, as before.
       assert down.(vandal, 41_214) == []
+    end
+
+    test "a player a snowball knocked down is left alone by the next ones for 10 s, whoever throws; no other spell counts" do
+      snowball = %{spell4_id: 84_032, cc_state: 8, duration: 3_000, caster_guid: 1}
+      assert {:ok, ^snowball, history} = DiminishingReturns.apply_aura(%{}, snowball, 1_000)
+      assert DiminishingReturns.resting(history, 10_999) == [84_032]
+      assert {:immune, ^history} = DiminishingReturns.apply_aura(history, %{snowball | caster_guid: 3}, 10_999)
+
+      assert DiminishingReturns.resting(history, 11_000) == []
+      assert {:ok, ^snowball, _} = DiminishingReturns.apply_aura(history, snowball, 11_000)
+
+      other = %{snowball | spell4_id: 41_214}
+      assert {:ok, ^other, ^history} = DiminishingReturns.apply_aura(history, other, 1_001)
     end
 
     test "the three Vandals of a fort stand in one barrage's lane" do
