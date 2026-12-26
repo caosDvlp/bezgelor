@@ -6312,6 +6312,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # now, for its casts still waiting for their finish. Casts not gone off yet were interrupted at death.)
     state = %{state | creature_casters: Map.delete(state.creature_casters, guid)}
     state = QuestFoes.respawned(state, guid)
+    state = ScriptHooks.creature_respawned(state, guid)
 
     # Its next life: a player who had used it up sees it again unless it is still spent for them
     # (`unit_done?/4`: an uncovered discovery); one it is kept from by a gate or a script does not
@@ -10652,7 +10653,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:forced_deflects, BezgelorWorld.Spell.ForcedAction.deflects(own_auras, at))
     # "Your next Rive is a guaranteed critical hit" (`Spell.Caster` `execute/5`).
     |> Map.put(:next_crits, BezgelorWorld.Spell.ForcedAction.next_crits(own_auras, at))
-    # The spell groups that crit while Surgical's Empower lasts.
+    # The spell groups that crit while Surgical's Empower or Fusion Probe's marker lasts.
     |> Map.put(:group_crits, BezgelorWorld.Spell.ForcedAction.group_crits(own_auras, at))
     |> Map.put(
       :runic_stationary?,
