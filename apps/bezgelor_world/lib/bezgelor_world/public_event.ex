@@ -1443,7 +1443,8 @@ defmodule BezgelorWorld.PublicEvent do
   @doc """
   The medal a member earns on success. By default their contribution; for an
   expedition (`medal: :bonus` in the definition) the medal objectives: bronze
-  for finishing, silver for at least half of the bonus objectives, gold for
+  for finishing, silver for at least half of the bonus objectives (and no more
+  than bronze without those the definition's `silver_needs` names), gold for
   all of them (designed: the client's "dungeon medals" window lists the
   Optional and Challenge objectives as passed or failed; the tier itself is
   the server's). For a dungeon (`medal: :points`) the group's medal points
@@ -1478,8 +1479,10 @@ defmodule BezgelorWorld.PublicEvent do
       )
 
     passed = Enum.count(bonus, &(&1.status == :succeeded))
+    needed = Map.get(e.definition, :silver_needs, [])
 
     cond do
+      Enum.any?(bonus, &(&1.id in needed and &1.status != :succeeded)) -> 1
       bonus != [] and passed == length(bonus) -> 3
       bonus != [] and passed * 2 >= length(bonus) -> 2
       true -> 1

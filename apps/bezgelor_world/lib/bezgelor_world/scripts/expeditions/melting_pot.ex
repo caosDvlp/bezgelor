@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Scripts.Expeditions.MeltingPot do
     3. **The Sentient Soup** (1894), and **Chef Skeech's taste test** (3284), which ends the run.
 
   Two challenges make the medal. **The heat** (3289) rises from the first second to the end of the simmering, and
-  each stir takes some of it away, with an ingredient or without; a soup that has got too hot stays burnt. **A recipe**
+  each stir takes some of it away, with an ingredient or without; a soup that has got too hot stays burnt, and is worth
+  bronze whatever went into it (`silver_needs` of the event's definition). **A recipe**
   (4390) is seven ingredients in their order: the nine cook books show the nine recipes. What is thrown in after the
   seventh, for what the Skeech ate, does not spoil it.
 

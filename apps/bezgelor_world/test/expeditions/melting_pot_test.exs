@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Expeditions.MeltingPotTest do
   @veggie_line 623_512
 
   @dyes 37_107
-  @decor [48_398, 48_403, 48_434]
+  @decor [48_398, 48_403, 49_434]
   @soup_to_nuts 5616
   @gross 5617
 
@@ -194,7 +194,7 @@ defmodule BezgelorWorld.Expeditions.MeltingPotTest do
     stir(run)
     until(fn -> state(run).heat < 95 end)
 
-    # A recipe does not save it: nobody eats that, and there is nothing to be had but the run itself.
+    # A recipe does not save it: nobody eats that, and it is worth bronze, which pays nothing.
     put(run, %{thrown: Enum.reverse(Enum.take(@veggie, 6)), soup: 6 * 143})
     throw_in(run, List.last(@veggie))
     await(run, @recipe, :succeeded)
@@ -204,6 +204,20 @@ defmodule BezgelorWorld.Expeditions.MeltingPotTest do
     assert awarded(run) == [{:award, @gross}]
     # (the meter is gone with the simmering)
     assert List.last(meters(run)) == []
+
+    # (the goods of silver are given in the zone's step in which the run ends)
+    Process.sleep(2_000)
+    assert Map.take(items(run), [@dyes, @veggie_meal | @decor]) == %{}
+    assert renown(run) == 0
+  end
+
+  test "each decor a run can give is an item that goes into the decor crate" do
+    {:ok, json} =
+      File.read(Application.app_dir(:bezgelor_data, "priv/data/instances/housing-melting-pot.json"))
+
+    decor = for [item, _weight] <- Jason.decode!(json)["expedition"]["rewards"]["decor"], do: item
+    assert Enum.sort(decor) == @decor
+    assert for(d <- decor, BezgelorData.Housing.item_decor(d) == nil, do: d) == []
   end
 
   test "a hungry Skeech walks up and eats until somebody fights it; the books show the recipes",

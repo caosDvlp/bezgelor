@@ -110,7 +110,7 @@ e.block = {
         'basis': 'the chef\'s lines (LocalizedText): one for each recipe, nine for a flavour, two for a soup that even she does not eat, as the achievement "Even Gross to a Skeech" (5617) has it (derived). That a soup which '
                  'got too hot is the gross one, and that the flavour is what most of the ingredients taste of, %s' % OURS},
     'rewards': {
-        'decor': [[48398, 8], [48403, 1], [48434, 1]], 'dye': 37107, 'provenance': 'reference',
+        'decor': [[48398, 8], [48403, 1], [49434, 1]], 'dye': 37107, 'provenance': 'reference',
         'basis': '%s: for silver 500 renown, a bag of dye and one decor, the Portable Planter "by far the most common", the Skeech Goodie Bag or the Mossy Hut; for gold the Happy Skeech Meal of the recipe as well '
                  '(reference). The weights, and which of the dye bags (Trunk of Tarnished Tints), %s' % (PAY, OURS)},
 }
@@ -155,9 +155,9 @@ e.definition = event_definition(
     EV, 'The Melting Pot (housing expedition, world 1896)',
     'derived. The objectives with their texts, counts and times are the client tables. The order follows from them and from %s: the ingredients (1893), 30 s of simmering (3288), the Sentient Soup (1894), Chef Skeech\'s '
     'taste test (3284), which ends the run (reference). 1893, 1963 (to hold off what comes out and the Skeech), 3289 (the pot not too hot) and 4390 (a recipe) are open from the '
-    'start (derived): 1963 is met when the soup is full, 3289 unless the soup got too hot, 4390 by the seventh ingredient of a recipe. The last two, the event\'s two challenges, make the medal: silver "is VERY easy" and '
-    'gold wants a recipe (reference). Left out: 1236 to 1255 and 1267 to 1270, an older form of the event (fourteen rounds of an ingredient placed and creatures killed)' % RUNS,
-    [[1893], [3288], [1894], [3284]], succeed_with={'1893': [1963]}, counts={'1894': 1}, credit={'1894': {'kill': [38795]}}, medal='bonus', hold_unless_failed=[3289], omit=list(range(1236, 1256)) + list(range(1267, 1271)))
+    'start (derived): 1963 is met when the soup is full, 3289 unless the soup got too hot, 4390 by the seventh ingredient of a recipe. The last two, the event\'s two challenges, make the medal: silver wants any seven '
+    'ingredients and a pot kept from overheating, gold all of that and a recipe (%s) (reference), so 3289 is in silver_needs: a soup that got too hot is bronze, whatever its recipe. Left out: 1236 to 1255 and 1267 to 1270, an older form of the event (fourteen rounds of an ingredient placed and creatures killed)' % (RUNS, PAY),
+    [[1893], [3288], [1894], [3284]], succeed_with={'1893': [1963]}, counts={'1894': 1}, credit={'1894': {'kill': [38795]}}, medal='bonus', silver_needs=[3289], hold_unless_failed=[3289], omit=list(range(1236, 1256)) + list(range(1267, 1271)))
 e.notes.append('Not in it: the Carrot Sproutling pet, a rare drop of 2015 that was no longer there from 2015-09-29 on (https://www.reddit.com/r/WildStar/comments/3tb2yn); the four elementals of the older form (Creature2 38817 to '
                '38820) and its Secret Spices (38807), which nobody saw there; "Dracus Segment", seen 23 times, a part of the boss\'s body that its spells bring (no spawn of its own).')
 

@@ -21437,6 +21437,15 @@ or recorded, and are not listed. Every place and number of a run is in its insta
   of 16 places come out within 5 m. Status: reference (the places, the five); designed (the eight, the six, the distances).
 - **What a fissure is**: a Dark Totem whose cloud (15 m) heals the Shadow Peeps in it by 35% a second; a nest that hatches one more every 12 s, up
   to six; or a trap with a Devourer. A Shadow Bolt follows at 4 m/s, bursts within 2.5 m and is gone after 7 s. Status: guess.
+- **The cloud is Spell4 61155 on each peep within 15 m of a living totem**, looked at once a second and when a totem falls; it heals the peep and
+  keeps the flashlight from hurting it. Basis: rows 148625 and 148626 of 61155 (35% a second, for the two Shadow Peeps; mark 16224); the narrator of
+  2014-08-10 says that they cannot be hurt inside it. Where: `Scripts.Expeditions.CreepyCave` (`clouded/2`). Status: derived (what
+  it does); designed (the 15 m, the moment it goes).
+- **The flashlight hurts the Shadow Peeps outside a cloud and roots the Devourer; it does nothing to a totem, the boss or the Sciencebot.** Basis: the
+  target prerequisites of Spell4 60727's rows (20832, 19661, 20183). That type 47 asks for a mark an effect of type 71 puts on is read from these
+  rows alone. Where: `Spell.Prerequisite` (`@checked_is_creature`, `@checked_facility_mark`). Status: derived.
+- **A guide that something has stopped on its way (the Sciencebot, Mayday's Vyntus) sets out again within a second or two.** Where:
+  `Scripts.Expeditions.guide/4`. Status: designed.
 - **The darkness comes once, at half the boss's health.** The Sciencebot goes to four totems, one in each part of the cave, at 6 m/s; the order
   of the parts and the speed are ours. A group that dies in it finds the boss and the totems whole. Status: reference (four totems, the walking
   circle); designed (the rest).
@@ -21487,6 +21496,10 @@ or recorded, and are not listed. Every place and number of a run is in its insta
 - **Hungry Skeech**: the first after 25 s, another every 40 s, two at most; each eats 1% of the soup a second within 5 m until somebody fights it.
   Status: guess.
 - **A soup that got too hot is the one even the chef does not eat** (and the achievement for it). Status: designed.
+- **A soup that got too hot is worth bronze, whatever its recipe**, and bronze pays nothing here. Basis: a comment on the event's archived page
+  has silver for a full pot that did not overheat, and gold for that and the recipe
+  (https://www.jabbithole.com/public-events/the-melting-pot-331). Nobody wrote of a burnt soup with a right recipe. Where: `silver_needs` in
+  `public_event_expeditions.json` (event 331), `PublicEvent.medal_tier/2`. Status: reference (what silver asks for); derived (the burnt recipe).
 - **Which cook book shows which recipe.** Status: designed.
 - **The goods**: for silver one of three decor in the weights 8:1:1 (the Portable Planter "by far the most common") and the dye bag Trunk of
   Tarnished Tints; for gold the recipe's Happy Skeech Meal as well. Status: reference (the goods); designed (the weights, which dye bag).

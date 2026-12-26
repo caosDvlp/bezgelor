@@ -59,9 +59,10 @@ defmodule BezgelorWorld.Scripts.Expeditions.CreepyCave do
   @sanctum 60_936
   @radiant 60_923
   @sanctum_reach 7.0
-  # What stands in a totem's cloud gets this much of its health back every second (Cloud of Darkness, 61155).
+  # Cloud of Darkness, what the totem's cast puts on the peeps round it: 35% of their health back every second, and the light
+  # does not hurt them. It is theirs only as long as they stand in the cloud of a totem.
+  @in_cloud 61_155
   @cloud_reach 15.0
-  @cloud_heal 0.35
   @darkness 60_962
   # Seek and destroy (a circle that is armed after 3 s and goes after 7) and its burst.
   @bolt_circle 46_743
@@ -270,7 +271,7 @@ defmodule BezgelorWorld.Scripts.Expeditions.CreepyCave do
   def on_timer(:tick, _data, ctx) do
     {actions, s} =
       Enum.reduce(
-        [&lights/2, &packs/2, &sites/2, &round/2, &sanctum/2],
+        [&lights/2, &packs/2, &sites/2, &clouds/2, &round/2, &sanctum/2],
         {[], Context.state(ctx)},
         fn step, {actions, s} ->
           {more, s} = step.(ctx, s)
@@ -367,18 +368,36 @@ defmodule BezgelorWorld.Scripts.Expeditions.CreepyCave do
   end
 
   defp site_tick(ctx, n, kind, at, ticks) when kind in [:totem, :corruption],
-    do:
-      clouded(ctx, at) ++
-        if(rem(ticks, @cloud_ticks) == 0, do: hatch(ctx, n, @peep, at), else: [])
+    do: if(rem(ticks, @cloud_ticks) == 0, do: hatch(ctx, n, @peep, at), else: [])
 
   defp site_tick(_ctx, _n, _kind, _at, _ticks), do: []
 
   # Whoever leads them out of the cloud, or destroys the totem, can hurt them.
-  defp clouded(ctx, at) do
+  defp clouds(ctx, s), do: {clouded(ctx, nil), s}
+
+  # (`fallen`: a totem that dies now)
+  defp clouded(ctx, fallen) do
+    totems =
+      for id <- [@dark_totem, @corruption_totem],
+          t <- Context.creatures(ctx, id),
+          t.alive? and t.guid != fallen,
+          do: t
+
     for id <- [@peep, @hatched_peep],
         c <- Context.creatures(ctx, id),
-        c.health < c.max_health and Context.distance(c.position, at) <= @cloud_reach,
-        do: {:set_health, c.guid, {:pct, min(100 * (c.health / c.max_health + @cloud_heal), 100)}}
+        c.alive?,
+        action <- cloud(ctx, c, totems),
+        do: action
+  end
+
+  defp cloud(ctx, c, totems) do
+    totem = Enum.find(totems, &(Context.distance(c.position, &1.position) <= @cloud_reach))
+
+    case {totem, Context.stacks(ctx, c.guid, @in_cloud) > 0} do
+      {nil, true} -> [{:remove_aura, c.guid, @in_cloud, :any}]
+      {%{guid: totem}, false} -> [{:apply_aura, c.guid, @in_cloud, totem}]
+      _ -> []
+    end
   end
 
   defp hatch(ctx, n, creature, at),
@@ -538,6 +557,10 @@ defmodule BezgelorWorld.Scripts.Expeditions.CreepyCave do
 
   @impl true
   def on_unit_death(%{type: :player}, _killer, ctx), do: Expeditions.player_died(ctx)
+
+  def on_unit_death(%{creature_id: id, guid: guid}, _killer, ctx)
+      when id in [@dark_totem, @corruption_totem],
+      do: {clouded(ctx, guid), Context.state(ctx)}
 
   def on_unit_death(%{creature_id: @shadowling, position: at}, _killer, ctx) do
     s = Context.state(ctx)

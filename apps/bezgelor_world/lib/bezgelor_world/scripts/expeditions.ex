@@ -159,13 +159,19 @@ defmodule BezgelorWorld.Scripts.Expeditions do
   @doc """
   A step (once a second) of a guide who walks `queue` ahead of the group, `[{:walk, position} | {:until, term}]`: `{actions, queue}`.
   It goes along the points up to the next `{:until, term}` in one walk while a living player is with it, waits where it stands while
-  there is none, and goes on from there; at an `{:until, term}` it stays until the caller takes that off the queue. (`:walking` at the
-  head of the queue: it has been sent on its way.)
+  there is none, and goes on from there; at an `{:until, term}` it stays until the caller takes that off the queue. (`{:walking, position}`
+  at the head of the queue: it has been sent on its way and was there a step ago. One that is still there has been stopped, by a root or a
+  knockback, and is sent on again.)
   """
   @spec guide(Context.t(), term(), list(), number()) :: {[tuple()], list()}
   def guide(ctx, tag, queue, speed) do
-    walking? = List.first(queue) == :walking
-    {way, rest} = queue |> List.delete(:walking) |> Enum.split_while(&match?({:walk, _}, &1))
+    {was_at, queue} =
+      case queue do
+        [{:walking, at} | queue] -> {at, queue}
+        queue -> {nil, queue}
+      end
+
+    {way, rest} = Enum.split_while(queue, &match?({:walk, _}, &1))
     guide = unit(ctx, tag)
 
     cond do
@@ -176,14 +182,15 @@ defmodule BezgelorWorld.Scripts.Expeditions do
         {[], rest}
 
       not near?(alive(ctx), guide.position, @lost) ->
-        {if(walking?, do: [{:stop, guide.guid}], else: []), ahead(guide.position, way) ++ rest}
+        {if(was_at, do: [{:stop, guide.guid}], else: []), ahead(guide.position, way) ++ rest}
 
-      walking? ->
-        {[], [:walking | ahead(guide.position, way)] ++ rest}
+      was_at not in [nil, guide.position] ->
+        {[], [{:walking, guide.position} | ahead(guide.position, way)] ++ rest}
 
       true ->
         way = ahead(guide.position, way)
-        {[{:move_path, guide.guid, Enum.map(way, &elem(&1, 1)), speed}], [:walking | way] ++ rest}
+        {[{:move_path, guide.guid, Enum.map(way, &elem(&1, 1)), speed}],
+         [{:walking, guide.position} | way] ++ rest}
     end
   end
 
