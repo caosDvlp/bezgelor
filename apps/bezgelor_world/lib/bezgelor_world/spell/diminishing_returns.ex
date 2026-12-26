@@ -61,12 +61,6 @@ defmodule BezgelorWorld.Spell.DiminishingReturns do
 
   @doc "Scale a control aura's duration at admission, before it is stored."
   @spec apply_aura(history(), map(), integer()) :: {:ok, map(), history()} | {:immune, history()}
-  def apply_aura(history, %{spell4_id: spell} = aura, now) when is_map_key(@rests, spell) do
-    if spell in resting(history, now),
-      do: {:immune, history},
-      else: {:ok, aura, Map.put(history, {:spell, spell}, [now])}
-  end
-
   def apply_aura(history, aura, now) do
     duration = Map.get(aura, :duration, 0)
 
@@ -82,4 +76,14 @@ defmodule BezgelorWorld.Spell.DiminishingReturns do
         {:immune, history}
     end
   end
+
+  @doc "`apply_aura/3` for a player: a spell of `rests/0` leaves them alone for a while after a hit. A creature has no rest."
+  @spec apply_to_player(history(), map(), integer()) :: {:ok, map(), history()} | {:immune, history()}
+  def apply_to_player(history, %{spell4_id: spell} = aura, now) when is_map_key(@rests, spell) do
+    if spell in resting(history, now),
+      do: {:immune, history},
+      else: {:ok, aura, Map.put(history, {:spell, spell}, [now])}
+  end
+
+  def apply_to_player(history, aura, now), do: apply_aura(history, aura, now)
 end

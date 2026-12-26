@@ -172,15 +172,19 @@ defmodule BezgelorWorld.Housing.LoppSnowTest do
 
     test "a player a snowball knocked down is left alone by the next ones for 10 s, whoever throws; no other spell counts" do
       snowball = %{spell4_id: 84_032, cc_state: 8, duration: 3_000, caster_guid: 1}
-      assert {:ok, ^snowball, history} = DiminishingReturns.apply_aura(%{}, snowball, 1_000)
+      assert {:ok, ^snowball, history} = DiminishingReturns.apply_to_player(%{}, snowball, 1_000)
       assert DiminishingReturns.resting(history, 10_999) == [84_032]
-      assert {:immune, ^history} = DiminishingReturns.apply_aura(history, %{snowball | caster_guid: 3}, 10_999)
+      assert {:immune, ^history} = DiminishingReturns.apply_to_player(history, %{snowball | caster_guid: 3}, 10_999)
 
       assert DiminishingReturns.resting(history, 11_000) == []
-      assert {:ok, ^snowball, _} = DiminishingReturns.apply_aura(history, snowball, 11_000)
+      assert {:ok, ^snowball, _} = DiminishingReturns.apply_to_player(history, snowball, 11_000)
 
       other = %{snowball | spell4_id: 41_214}
-      assert {:ok, ^other, ^history} = DiminishingReturns.apply_aura(history, other, 1_001)
+      assert {:ok, ^other, ^history} = DiminishingReturns.apply_to_player(history, other, 1_001)
+
+      # A Vandal has no rest (`Zone.Creatures` asks `apply_aura/3`): the next snowball knocks it down as well.
+      assert DiminishingReturns.apply_aura(%{}, snowball, 1_000) == {:ok, snowball, %{}}
+      assert DiminishingReturns.apply_aura(history, snowball, 6_000) == {:ok, snowball, history}
     end
 
     test "the three Vandals of a fort stand in one barrage's lane" do

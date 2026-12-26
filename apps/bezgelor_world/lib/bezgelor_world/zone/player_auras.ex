@@ -59,7 +59,7 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
 
   def apply(info, guid, %{cc_state: cc, spell4_id: spell} = aura, now, stack_count)
       when cc in @diminishing_cc or spell in @resting_spells do
-    case DiminishingReturns.apply_aura(Map.get(info, :cc_dr, %{}), aura, now) do
+    case DiminishingReturns.apply_to_player(Map.get(info, :cc_dr, %{}), aura, now) do
       {:ok, aura, history} ->
         add(Map.put(info, :cc_dr, history), guid, aura, now, stack_count)
 

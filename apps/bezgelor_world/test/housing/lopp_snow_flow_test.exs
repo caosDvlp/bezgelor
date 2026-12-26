@@ -136,6 +136,7 @@ defmodule BezgelorWorld.Housing.LoppSnowFlowTest do
 
       wait_until(fn -> view.(home.player) == {[true], [false]} end, 3_000)
       wait_until(fn -> view.(visitor) == {[false], [true]} end, 3_000)
+      wait_until(fn -> has?(home, 81_979) end, 3_000)
 
       # (the first one's global cooldown over)
       Process.sleep(1_600)

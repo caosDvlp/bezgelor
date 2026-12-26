@@ -17513,7 +17513,7 @@ are not listed.
 - **Lopp Treasure Paradise (plug 535)** (#1020): nine Shiny Seekers (Creature2 71392, 71393) and their Treasure Cargo Kurg
   (71432) are sent away at the Wheelbarrow (71410) and called back at the Lopp Plushie (71411), and the Shiny Leaf Hookah
   (71425) gives a dream (Spell4 81979). **Chosen:** that a dreamer sees the same ones in gold (71426, 71427, 71433)
-  where everybody else sees the plain ones; that a second use of the Hookah, or leaving the residence, ends the dream; which
+  where everybody else sees the plain ones; that a second use of the Hookah, or leaving the residence, ends the dream and takes its buff off; which
   Lopp is where, that two dance and that the two on the gold lie on their backs; that the Wheelbarrow is always there and the
   Plushie, on the grass beside it, while the Lopps are away; that the residence keeps the choice for its plot, also while the
   plug is away. Where: `Housing.Plugs` (`@lopp_units`), `Scripts.Housing.LoppTreasureParadise`, `Scripts.Housing.PlugCrew`.
